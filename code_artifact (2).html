@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>酥妃皇后 Queen Sophie | 落單及收款管理系統</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts: Noto Serif TC 與 LXGW WenKai TC (典雅港式烘焙風格) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <!-- 引入 Font Awesome 圖示 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            cream: '#FCF9F2',
+                            sand: '#F3ECE0',
+                            gold: '#C59B5F',
+                            goldDark: '#A67C42',
+                            brown: '#3E2C22',
+                            brownLight: '#6B5244'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"LXGW WenKai TC"', 'sans-serif'],
+                        serif: ['"Noto Serif TC"', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #F3ECE0; }
+        ::-webkit-scrollbar-thumb { background: #C59B5F; border-radius: 9999px; }
+        body { background-color: #FCF9F2; color: #3E2C22; }
+        .tab-active { background-color: #3E2C22; color: #FCF9F2; }
+        .cat-active {
+            background-color: #C59B5F;
+            color: #FFFFFF;
+            box-shadow: 0 4px 6px -1px rgba(197, 155, 95, 0.3);
+        }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-brand-brown text-brand-cream sticky top-0 z-40 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-wrap justify-between items-center py-3 gap-2">
+                <!-- 品牌標誌 -->
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-full bg-brand-gold flex items-center justify-center text-white font-serif font-bold text-xl shadow">
+                        Q
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-serif font-bold tracking-wider leading-tight">酥妃皇后 <span class="font-serif italic font-medium text-brand-gold text-sm sm:text-base ml-1">Queen Sophie</span></h1>
+                        <p class="text-[11px] text-brand-sand/85 tracking-wide">香港經典酥撻及特色糕餅 · 落單及收款系統</p>
+                    </div>
+                </div>
+
+                <!-- 視圖切換按鈕（預設只顯示客人落單；網址加上 ?admin=1 先會出現後台按鈕） -->
+                <nav id="topNav" class="flex bg-brand-brownLight/40 p-1 rounded-xl border border-brand-gold/30">
+                    <button id="btnViewOrder" onclick="switchView('order')" class="px-3 sm:px-5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 tab-active">
+                        <i class="fa-solid fa-cart-shopping"></i>
+                        <span>客人落單</span>
+                    </button>
+                    <button id="btnViewAdmin" onclick="switchView('admin')" class="hidden px-3 sm:px-5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 text-brand-sand hover:text-white">
+                        <i class="fa-solid fa-clipboard-list"></i>
+                        <span>店務員跟進 / 月結</span>
+                        <span id="unpaidBadge" class="hidden bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ==================== 視圖一：客人落單介面 ==================== -->
+        <section id="viewOrder" class="block">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- 左側：產品目錄 (佔 8 欄) -->
+                <div class="lg:col-span-8 space-y-5">
+                    <!-- 搜尋與分類列 -->
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-brand-sand space-y-4">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-brownLight/60"></i>
+                            <input type="text" id="searchInput" oninput="renderProducts()" placeholder="搜尋產品名稱（例如：蛋撻、開心果、芝士、千層窩夫...）" class="w-full pl-10 pr-4 py-2.5 bg-brand-cream border border-brand-sand rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-gold text-sm">
+                        </div>
+                        <div id="categoryTabs" class="flex flex-wrap gap-2"></div>
+                    </div>
+
+                    <!-- 產品清單網格 -->
+                    <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5"></div>
+
+                    <!-- 送貨及訂單條款卡片 -->
+                    <div class="bg-brand-sand/60 rounded-2xl p-5 border border-brand-gold/30 text-sm space-y-2">
+                        <h3 class="font-bold text-brand-brown flex items-center gap-2 text-base">
+                            <i class="fa-solid fa-circle-info text-brand-gold"></i>
+                            送貨及訂單條款
+                        </h3>
+                        <ul class="list-disc pl-5 space-y-1.5 text-brand-brownLight text-xs sm:text-sm leading-relaxed">
+                            <li>整張訂單買滿 <span class="font-bold text-brand-brown">$2,500 免運費</span>（不含偏遠地區：大嶼山、機場，可向店鋪查詢）。</li>
+                            <li>若未滿指定金額安排送貨服務，客人需將運費直接交給司機。</li>
+                            <li>運費是運輸公司直接收取，收費亦會看當時的交通情況及是否繁忙時段而有所調整，運輸的所有費用與本公司沒有任何關係。</li>
+                            <li>如運輸途中產品有任何損壞及爭議，需自行聯絡運輸公司。</li>
+                            <li>所有送貨服務都<strong>不會送上樓</strong>，不便之處敬請原諒。</li>
+                            <li class="font-medium text-brand-brown">本公司擁有最後決定權。</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- 右側：購物車與落單表單 (佔 4 欄) -->
+                <div class="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
+                    <div class="bg-white rounded-2xl shadow-md border border-brand-sand overflow-hidden">
+                        <!-- 購物車標題 -->
+                        <div class="bg-brand-brown text-brand-cream px-5 py-3.5 flex justify-between items-center">
+                            <h2 class="font-bold flex items-center gap-2">
+                                <i class="fa-solid fa-bag-shopping text-brand-gold"></i>
+                                訂單明細
+                                <span id="cartTotalQtyBadge" class="bg-brand-gold text-white text-xs px-2 py-0.5 rounded-full">0 件</span>
+                            </h2>
+                            <button onclick="clearCart()" class="text-xs text-brand-sand/80 hover:text-red-300 transition flex items-center gap-1">
+                                <i class="fa-regular fa-trash-can"></i> 清空
+                            </button>
+                        </div>
+
+                        <!-- 免運費進度條 -->
+                        <div id="freeShippingBanner" class="bg-brand-cream px-5 py-2.5 border-b border-brand-sand text-xs">
+                            <div class="flex justify-between items-center mb-1">
+                                <span id="shippingText" class="text-brand-brownLight font-medium">再買 $2,500 即享免運費</span>
+                                <span id="shippingPercent" class="text-brand-goldDark font-bold">0%</span>
+                            </div>
+                            <div class="w-full bg-brand-sand h-2 rounded-full overflow-hidden">
+                                <div id="shippingProgressBar" class="bg-brand-gold h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- 已選產品列表 -->
+                        <div id="cartItemsList" class="p-4 max-h-60 overflow-y-auto divide-y divide-brand-sand/60">
+                            <div class="text-center py-8 text-brand-brownLight/60 text-sm">
+                                <i class="fa-solid fa-basket-shopping text-3xl mb-2 opacity-40"></i>
+                                <p>尚未選擇任何產品</p>
+                            </div>
+                        </div>
+
+                        <!-- 金額計算與優惠區 -->
+                        <div class="bg-brand-cream/60 px-5 py-4 border-t border-brand-sand space-y-3 text-sm">
+                            <div class="flex justify-between text-brand-brownLight">
+                                <span>產品小計</span>
+                                <span id="summarySubtotal" class="font-medium text-brand-brown">$0</span>
+                            </div>
+
+                            <!-- 優惠折扣設定（買送優惠自動計算；手動折扣只限已解鎖店務員使用） -->
+                            <div class="space-y-1.5">
+                                <div class="flex justify-between text-xs text-amber-700 bg-amber-50 px-2 py-1 rounded-lg border border-amber-200/70" id="promoRow" style="display:none;">
+                                    <span id="promoLabel" class="truncate pr-2"><i class="fa-solid fa-gift mr-1"></i>買送優惠</span>
+                                    <span id="summaryPromoDiscount" class="font-bold shrink-0">-$0</span>
+                                </div>
+                                <div id="staffDiscountControl" class="hidden flex items-center justify-between gap-2">
+                                    <label class="text-brand-brownLight text-xs whitespace-nowrap"><i class="fa-solid fa-lock-open text-brand-gold mr-1"></i>店務員折扣：</label>
+                                    <div class="flex items-center gap-1.5 w-full max-w-[190px]">
+                                        <select id="discountType" onchange="updateCartUI()" class="bg-white border border-brand-sand rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-brand-gold">
+                                            <option value="amount">減 $</option>
+                                            <option value="percent">折扣 %</option>
+                                        </select>
+                                        <input type="number" id="discountValue" min="0" value="0" oninput="updateCartUI()" class="w-full px-2 py-1 bg-white border border-brand-sand rounded-lg text-xs text-right focus:outline-none focus:ring-1 focus:ring-brand-gold">
+                                    </div>
+                                </div>
+                                <div class="flex justify-between text-xs text-emerald-700" id="discountRow" style="display:none;">
+                                    <span>已套用優惠折扣</span>
+                                    <span id="summaryDiscount" class="font-bold">-$0</span>
+                                </div>
+                            </div>
+
+                            <div class="border-t border-brand-sand pt-2.5 flex justify-between items-baseline">
+                                <span class="font-bold text-brand-brown text-base">應付總金額</span>
+                                <span id="summaryTotal" class="font-bold text-2xl text-brand-goldDark font-serif">$0</span>
+                            </div>
+                        </div>
+
+                        <!-- 客戶資料填寫表單 -->
+                        <form id="orderForm" class="p-5 border-t border-brand-sand space-y-3.5 bg-white">
+                            <h3 class="font-bold text-brand-brown text-sm border-l-4 border-brand-gold pl-2">客戶及取貨資料</h3>
+                            
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-brand-brown mb-1">客戶名稱 <span class="text-red-500">*</span></label>
+                                    <input type="text" id="custName" required placeholder="例如：陳小姐" class="w-full px-3 py-2 bg-brand-cream border border-brand-sand rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-gold">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-brand-brown mb-1">聯絡電話 <span class="text-red-500">*</span></label>
+                                    <input type="tel" id="custPhone" required placeholder="例如：91234567" class="w-full px-3 py-2 bg-brand-cream border border-brand-sand rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-gold">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="min-w-0">
+                                    <label class="block text-xs font-medium text-brand-brown mb-1">取貨日子 <span class="text-red-500">*</span></label>
+                                    <input type="date" id="pickupDate" required class="w-full min-w-0 px-3 py-2 bg-brand-cream border border-brand-sand rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-gold">
+                                </div>
+                                <div class="min-w-0">
+                                    <label class="block text-xs font-medium text-brand-brown mb-1">取/收貨時間 <span class="text-red-500">*</span></label>
+                                    <input type="time" id="pickupTime" required class="w-full min-w-0 px-3 py-2 bg-brand-cream border border-brand-sand rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-gold">
+                                </div>
+                            </div>
+
+                            <!-- 取貨方式選擇 -->
+                            <div>
+                                <label class="block text-xs font-medium text-brand-brown mb-1">取貨方式 / 出貨分店</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="deliveryMethod" value="九龍城自取" checked onchange="toggleDeliveryFields()" class="peer sr-only">
+                                        <div class="text-center py-2 px-1 rounded-xl border border-brand-sand text-xs font-medium peer-checked:bg-brand-brown peer-checked:text-white peer-checked:border-brand-brown transition">
+                                            九龍城自取
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="deliveryMethod" value="上環自取" onchange="toggleDeliveryFields()" class="peer sr-only">
+                                        <div class="text-center py-2 px-1 rounded-xl border border-brand-sand text-xs font-medium peer-checked:bg-brand-brown peer-checked:text-white peer-checked:border-brand-brown transition">
+                                            上環自取
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="deliveryMethod" value="九龍城送貨" onchange="toggleDeliveryFields()" class="peer sr-only">
+                                        <div class="text-center py-2 px-1 rounded-xl border border-brand-sand text-xs font-medium peer-checked:bg-brand-brown peer-checked:text-white peer-checked:border-brand-brown transition">
+                                            九龍城送貨
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="deliveryMethod" value="上環送貨" onchange="toggleDeliveryFields()" class="peer sr-only">
+                                        <div class="text-center py-2 px-1 rounded-xl border border-brand-sand text-xs font-medium peer-checked:bg-brand-brown peer-checked:text-white peer-checked:border-brand-brown transition">
+                                            上環送貨
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- 送貨地址 -->
+                            <div id="addressContainer">
+                                <label class="block text-xs font-medium text-brand-brown mb-1">送貨地址 <span id="addrRequiredStar" class="text-red-500 hidden">*</span></label>
+                                <input type="text" id="deliveryAddress" placeholder="如選擇送貨請填寫詳細地址（不送上樓）" class="w-full px-3 py-2 bg-brand-cream border border-brand-sand rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-gold">
+                            </div>
+
+                            <!-- 付款方式 -->
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-brand-brown mb-1">付款方式</label>
+                                    <select id="paymentMethod" class="w-full px-2.5 py-2 bg-brand-cream border border-brand-sand rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-gold">
+                                        <option value="FPS 轉數快">FPS 轉數快</option>
+                                        <option value="PayMe">PayMe</option>
+                                        <option value="現金">現金</option>
+                                        <option value="銀行轉帳">銀行轉帳</option>
+                                        <option value="AlipayHK / WeChat">AlipayHK / WeChat</option>
+                                        <option value="信用卡">信用卡</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-brand-brown mb-1">付款狀態</label>
+                                    <select id="paymentStatus" class="w-full px-2.5 py-2 bg-brand-cream border border-brand-sand rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-gold">
+                                        <option value="未付款">🔴 未付款</option>
+                                        <option value="已收款">🟢 已收款</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-medium text-brand-brown mb-1">客人備註</label>
+                                <textarea id="custNote" rows="2" placeholder="例如：寫字牌、特別包裝要求、過敏提醒..." class="w-full px-3 py-2 bg-brand-cream border border-brand-sand rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-gold resize-none"></textarea>
+                            </div>
+
+                            <!-- 上傳付款記錄 -->
+                            <div>
+                                <label class="block text-xs font-medium text-brand-brown mb-1">上傳付款記錄（入數紙 / 截圖，選填）</label>
+                                <div class="flex items-center gap-2">
+                                    <label class="cursor-pointer flex-grow flex items-center justify-center gap-2 px-3 py-2 bg-brand-cream border border-dashed border-brand-gold/70 hover:bg-brand-sand/50 rounded-xl text-xs text-brand-brown transition">
+                                        <i class="fa-solid fa-cloud-arrow-up text-brand-gold"></i>
+                                        <span id="receiptUploadLabel">點擊選擇圖片或拍照</span>
+                                        <input type="file" id="paymentReceiptInput" accept="image/*" onchange="handleReceiptUpload(event)" class="hidden">
+                                    </label>
+                                    <button type="button" id="clearReceiptBtn" onclick="clearReceipt()" class="hidden px-2.5 py-2 bg-red-50 text-red-600 rounded-xl text-xs hover:bg-red-100 transition" title="移除圖片">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </div>
+                                <div id="receiptPreviewBox" class="hidden mt-2 relative rounded-xl overflow-hidden border border-brand-sand bg-brand-cream p-1.5">
+                                    <img id="receiptPreviewImg" src="" alt="付款記錄預覽" class="max-h-36 mx-auto rounded-lg object-contain">
+                                </div>
+                            </div>
+
+                            <!-- 操作按鈕 -->
+                            <div class="pt-2 space-y-2.5">
+                                <button type="button" onclick="handleWhatsAppOrder()" class="w-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold py-3 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm active:scale-[0.98]">
+                                    <i class="fa-brands fa-whatsapp text-xl"></i>
+                                    儲存訂單並用 WhatsApp 落單
+                                </button>
+                                <button type="button" onclick="handleSaveOrderOnly()" class="w-full bg-brand-brown hover:bg-brand-brownLight text-white font-medium py-2.5 rounded-xl transition flex items-center justify-center gap-2 text-xs active:scale-[0.98]">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                                    僅儲存至店務員後台 / 同步雲端
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 視圖二：店務員跟進 / 雲端 / 月結後台 ==================== -->
+        <section id="viewAdmin" class="hidden space-y-6">
+            <!-- 統計數據卡片 -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-4 rounded-2xl border border-brand-sand shadow-sm">
+                    <p class="text-xs text-brand-brownLight mb-1">總訂單數</p>
+                    <p id="statTotalOrders" class="text-2xl font-bold text-brand-brown">0</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-emerald-200 shadow-sm">
+                    <p class="text-xs text-emerald-700 mb-1">已收款總額</p>
+                    <p id="statPaidAmount" class="text-2xl font-bold text-emerald-700 font-serif">$0</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-red-200 shadow-sm">
+                    <p class="text-xs text-red-600 mb-1">待收款總額（未付款）</p>
+                    <p id="statUnpaidAmount" class="text-2xl font-bold text-red-600 font-serif">$0</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-brand-gold/40 shadow-sm">
+                    <p class="text-xs text-brand-goldDark mb-1">篩選總營業額（月結）</p>
+                    <p id="statMonthlyTotal" class="text-2xl font-bold text-brand-goldDark font-serif">$0</p>
+                </div>
+            </div>
+
+            <!-- Google Sheets 雲端串接與匯出工具列 -->
+            <div class="bg-white rounded-2xl p-5 border border-brand-sand shadow-sm space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="font-bold text-brand-brown flex items-center gap-2">
+                            <i class="fa-solid fa-table text-emerald-600"></i>
+                            Google Sheets 自動上傳設定（公司月結用）
+                        </h3>
+                        <p class="text-xs text-brand-brownLight mt-0.5">貼上你的 Google Apps Script Web App 網址，落單、更改付款狀態及修改舊單折扣都會自動雙向同步至試算表。</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="fetchOrdersFromGoogleSheets()" class="px-3.5 py-2 bg-brand-gold hover:bg-brand-goldDark text-white rounded-xl text-xs font-medium transition flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-cloud-arrow-down"></i> 從雲端讀取全部訂單
+                        </button>
+                        <button onclick="openScriptGuideModal()" class="px-3 py-2 bg-brand-sand hover:bg-brand-gold/20 text-brand-brown rounded-xl text-xs font-medium transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-code"></i> 教學與腳本
+                        </button>
+                        <button onclick="exportToCSV()" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-medium transition flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-file-excel"></i> 匯出月結 CSV
+                        </button>
+                    </div>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="url" id="gsWebhookUrl" placeholder="https://script.google.com/macros/s/XXXXXX/exec" class="flex-grow px-3 py-2 bg-brand-cream border border-brand-sand rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-brand-gold">
+                    <button onclick="saveWebhookUrl()" class="px-4 py-2 bg-brand-brown hover:bg-brand-brownLight text-white rounded-xl text-xs font-medium transition whitespace-nowrap">
+                        儲存網址
+                    </button>
+                </div>
+            </div>
+
+            <!-- 訂單篩選列與表格 -->
+            <div class="bg-white rounded-2xl border border-brand-sand shadow-sm overflow-hidden">
+                <div class="p-4 border-b border-brand-sand flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h2 class="font-bold text-brand-brown flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-brand-gold"></i>
+                        訂單跟進列表
+                    </h2>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="filterStatus" onchange="renderOrdersTable()" class="px-3 py-1.5 bg-brand-cream border border-brand-sand rounded-lg text-xs focus:outline-none">
+                            <option value="all">全部狀態</option>
+                            <option value="未付款">🔴 未付款</option>
+                            <option value="已收款">🟢 已收款</option>
+                            <option value="已取消">⚪ 已取消</option>
+                        </select>
+                        <select id="filterBranch" onchange="renderOrdersTable()" class="px-3 py-1.5 bg-brand-cream border border-brand-sand rounded-lg text-xs focus:outline-none">
+                            <option value="all">全部分店 / 送貨</option>
+                            <option value="九龍城自取">九龍城自取</option>
+                            <option value="上環自取">上環自取</option>
+                            <option value="九龍城送貨">九龍城送貨</option>
+                            <option value="上環送貨">上環送貨</option>
+                        </select>
+                        <input type="month" id="filterMonth" onchange="clearDateFilterAndRender()" class="px-3 py-1.5 bg-brand-cream border border-brand-sand rounded-lg text-xs focus:outline-none" title="按月份篩選">
+                        <div class="flex items-center gap-1">
+                            <input type="date" id="filterDate" onchange="renderOrdersTable()" class="px-3 py-1.5 bg-brand-cream border border-brand-sand rounded-lg text-xs focus:outline-none" title="按指定日期篩選">
+                            <button type="button" id="clearDateBtn" onclick="clearDateFilterAndRender()" class="hidden px-2 py-1.5 bg-brand-sand hover:bg-brand-gold/30 text-brand-brown rounded-lg text-xs transition" title="清除日期篩選">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-brand-cream/80 text-brand-brownLight text-xs border-b border-brand-sand">
+                                <th class="py-3 px-4 font-medium whitespace-nowrap">單號 / 建立時間</th>
+                                <th class="py-3 px-4 font-medium whitespace-nowrap">客戶資料</th>
+                                <th class="py-3 px-4 font-medium whitespace-nowrap">取貨日期時間 / 地點</th>
+                                <th class="py-3 px-4 font-medium whitespace-nowrap">金額 / 方式</th>
+                                <th class="py-3 px-4 font-medium text-center whitespace-nowrap">付款狀態</th>
+                                <th class="py-3 px-4 font-medium text-center whitespace-nowrap">雲端同步</th>
+                                <th class="py-3 px-4 font-medium text-right whitespace-nowrap">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ordersTableBody" class="divide-y divide-brand-sand/60"></tbody>
+                    </table>
+                    <div id="emptyOrdersMsg" class="hidden text-center py-12 text-brand-brownLight/60 text-sm">
+                        <i class="fa-regular fa-folder-open text-4xl mb-2 opacity-40"></i>
+                        <p>目前沒有符合條件的訂單紀錄</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 頁腳 -->
+    <footer class="bg-brand-sand/50 border-t border-brand-sand py-4 text-center text-xs text-brand-brownLight">
+        © 2026 酥妃皇后 Queen Sophie · 香港經典酥撻及特色糕餅
+    </footer>
+
+    <!-- Modal 1: 店務員密碼鎖 -->
+    <div id="adminPinModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xs w-full p-6 shadow-xl border border-brand-sand space-y-4">
+            <div class="text-center">
+                <div class="w-12 h-12 rounded-full bg-brand-cream border border-brand-gold/40 flex items-center justify-center mx-auto mb-2 text-brand-goldDark text-xl">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <h3 class="font-bold text-brand-brown text-base">店務員後台驗證</h3>
+                <p class="text-xs text-brand-brownLight mt-1">請輸入管理員密碼以檢視訂單及月結</p>
+            </div>
+            <input type="password" id="adminPinInput" onkeydown="if(event.key==='Enter') verifyAdminPin()" placeholder="請輸入密碼（預設 8888）" class="w-full px-3 py-2.5 bg-brand-cream border border-brand-sand rounded-xl text-center text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-brand-gold">
+            <div class="flex gap-2">
+                <button onclick="closeModal('adminPinModal')" class="flex-1 py-2 bg-brand-sand text-brand-brown rounded-xl text-xs font-medium hover:bg-brand-gold/20 transition">取消</button>
+                <button onclick="verifyAdminPin()" class="flex-1 py-2 bg-brand-brown text-white rounded-xl text-xs font-medium hover:bg-brand-brownLight transition">解鎖進入</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 2: 訂單詳情 -->
+    <div id="orderDetailModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-xl border border-brand-sand">
+            <div class="bg-brand-brown text-brand-cream px-5 py-3.5 flex justify-between items-center sticky top-0">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-receipt text-brand-gold"></i> 訂單詳情
+                </h3>
+                <button onclick="closeModal('orderDetailModal')" class="text-brand-sand hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div id="orderDetailContent" class="p-5 space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- Modal 3: Google Apps Script 教學與腳本 -->
+    <div id="scriptGuideModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-xl border border-brand-sand">
+            <div class="bg-brand-brown text-brand-cream px-5 py-3.5 flex justify-between items-center sticky top-0">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-code text-brand-gold"></i> Google Sheets 自動分店 + 雙向同步腳本
+                </h3>
+                <button onclick="closeModal('scriptGuideModal')" class="text-brand-sand hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4 text-xs leading-relaxed text-brand-brownLight">
+                <ol class="list-decimal pl-5 space-y-1">
+                    <li>打開你的 Google Sheets，點選上方選單 <strong>「擴充功能」 → 「Apps Script」</strong>。</li>
+                    <li>把下方程式碼完整複製並貼上（覆蓋原有內容），按儲存。</li>
+                    <li>點選右上角 <strong>「部署」 → 「新增部署作業」</strong>（或更新為「新版本」），類型選擇 <strong>「網頁應用程式」</strong>。</li>
+                    <li>「誰可以存取」選擇 <strong>「所有人」</strong>，部署後複製 <code>/exec</code> 網址貼回本系統「儲存網址」即可！</li>
+                </ol>
+                <div class="relative bg-[#1e1e1e] text-[#d4d4d4] rounded-xl p-4 font-mono text-[11px] overflow-x-auto">
+                    <button onclick="copyAppsScript()" class="absolute top-2 right-2 px-2.5 py-1 bg-brand-gold text-white rounded-lg text-[11px] font-sans hover:bg-brand-goldDark transition">
+                        <i class="fa-regular fa-copy mr-1"></i>複製程式碼
+                    </button>
+                    <pre id="appsScriptCode">const HEADERS = ['單號','建立時間','客戶名稱','聯絡電話','取貨日期','取貨時間','取貨方式','送貨地址','產品明細','總件數','小計','折扣','總金額','付款方式','付款狀態','備註'];
+
+function getOrCreateSheet(ss, name) {
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    sheet.appendRow(HEADERS);
+  }
+  return sheet;
+}
+
+function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = getOrCreateSheet(ss, '總單');
+  const rows = sheet.getDataRange().getValues();
+  if (rows.length <= 1) return ContentService.createTextOutput(JSON.stringify([])).setMimeType(ContentService.MimeType.JSON);
+  const result = rows.slice(1).reverse().map(r => ({
+    id: r[0], createdAt: r[1], custName: r[2], custPhone: String(r[3]),
+    pickupDate: r[4] instanceof Date ? Utilities.formatDate(r[4], 'Asia/Hong_Kong', 'yyyy-MM-dd') : String(r[4]),
+    pickupTime: r[5] instanceof Date ? Utilities.formatDate(r[5], 'Asia/Hong_Kong', 'HH:mm') : String(r[5]),
+    deliveryMethod: r[6], deliveryAddress: r[7], itemsText: r[8],
+    totalQty: Number(r[9]), subtotal: Number(r[10]), discountAmount: Number(r[11]),
+    total: Number(r[12]), paymentMethod: r[13], paymentStatus: r[14], custNote: r[15],
+    items: [], cloudSynced: true
+  }));
+  return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const data = JSON.parse(e.postData.contents);
+  const sheets = ['總單', '九龍城自取', '上環自取', '九龍城送貨', '上環送貨'];
+
+  if (data.action === 'updateStatus') {
+    sheets.forEach(name => {
+      const sheet = ss.getSheetByName(name);
+      if (!sheet) return;
+      const rows = sheet.getDataRange().getValues();
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]) === String(data.id)) {
+          sheet.getRange(i + 1, 15).setValue(data.paymentStatus);
+        }
+      }
+    });
+    return ContentService.createTextOutput(JSON.stringify({ok: true})).setMimeType(ContentService.MimeType.JSON);
+  }
+
+  if (data.action === 'updateDiscount') {
+    sheets.forEach(name => {
+      const sheet = ss.getSheetByName(name);
+      if (!sheet) return;
+      const rows = sheet.getDataRange().getValues();
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]) === String(data.id)) {
+          sheet.getRange(i + 1, 12).setValue(data.discountAmount);
+          sheet.getRange(i + 1, 13).setValue(data.total);
+        }
+      }
+    });
+    return ContentService.createTextOutput(JSON.stringify({ok: true})).setMimeType(ContentService.MimeType.JSON);
+  }
+
+  const row = [
+    data.id, data.createdAt, data.custName, "'" + data.custPhone,
+    data.pickupDate, data.pickupTime, data.deliveryMethod, data.deliveryAddress,
+    data.itemsText, data.totalQty, data.subtotal, data.discountAmount,
+    data.total, data.paymentMethod, data.paymentStatus, data.custNote
+  ];
+  getOrCreateSheet(ss, '總單').appendRow(row);
+  if (['九龍城自取', '上環自取', '九龍城送貨', '上環送貨'].includes(data.deliveryMethod)) {
+    getOrCreateSheet(ss, data.deliveryMethod).appendRow(row);
+  }
+  return ContentService.createTextOutput(JSON.stringify({ok: true})).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 提示訊息 Toast -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-brand-brown text-white px-5 py-2.5 rounded-full shadow-lg text-sm font-medium opacity-0 pointer-events-none transition-all duration-300 z-50 flex items-center gap-2">
+        <span id="toastMsg">提示訊息</span>
+    </div>
+
+    <script>
+        // ==================== 1. 系統設定與完整產品資料庫 ====================
+        const SHOP_WHATSAPP_NUMBER = ''; // 如需指定公司接收號碼，可填入例如 '85291234567'
+        const ADMIN_PASSWORD = '8888';   // 店務員後台密碼
+        const FREE_SHIPPING_THRESHOLD = 2500;
+
+        // 「買 X 送 Y」自動優惠規則（將 enabled 改為 true 即可啟用）
+        const PROMO_RULES = [
+            { productId: 'c1', buy: 5, free: 1, label: '買5送1', enabled: false },
+            { productId: 'c2', buy: 5, free: 1, label: '買5送1', enabled: false }
+        ];
+
+        const CATEGORIES = [
+            '全部',
+            '經典系列',
+            '手工酥撻',
+            '凍撻',
+            '芝士蛋糕',
+            '窩夫',
+            '千層窩夫',
+            '曲奇餅',
+            '散水餅/升職餅/派對精選拼盤盒',
+            '甜品下午茶套裝',
+            '曲奇餅/蛋卷/餅乾',
+            '原個蛋糕'
+        ];
+
+        const PRODUCTS = [
+            // 經典系列（單位：件）
+            { id: 'c1', category: '經典系列', name: '蛋撻', price: 13, unit: '件' },
+            { id: 'c2', category: '經典系列', name: '葡撻', price: 18, unit: '件' },
+            { id: 'c3', category: '經典系列', name: '鮮奶撻', price: 15, unit: '件' },
+            { id: 'c4', category: '經典系列', name: '小山園抹茶麻糬撻', price: 23, unit: '件' },
+            { id: 'c5', category: '經典系列', name: '伯爵茶黑糖麻糬撻', price: 23, unit: '件' },
+            { id: 'c6', category: '經典系列', name: '朱古力榛子脆撻', price: 25, unit: '件' },
+            { id: 'c7', category: '經典系列', name: '紫米芝士撻', price: 25, unit: '件' },
+            { id: 'c8', category: '經典系列', name: '開心果堅果撻', price: 28, unit: '件' },
+
+            // 手工酥撻（單位：件）
+            { id: 'm1', category: '手工酥撻', name: '朱古力脆米酥撻', price: 23, unit: '件' },
+            { id: 'm2', category: '手工酥撻', name: '蘋果金寶酥撻', price: 23, unit: '件' },
+            { id: 'm3', category: '手工酥撻', name: '焦糖果仁酥撻', price: 23, unit: '件' },
+            { id: 'm4', category: '手工酥撻', name: '朱古力百香果酥撻', price: 23, unit: '件' },
+            { id: 'm5', category: '手工酥撻', name: '香檸奶油酥撻', price: 23, unit: '件' },
+            { id: 'm6', category: '手工酥撻', name: '焦糖海鹽酥撻', price: 28, unit: '件' },
+            { id: 'm7', category: '手工酥撻', name: '開心果酥撻', price: 26, unit: '件' },
+
+            // 凍撻（單位：件）
+            { id: 'f1', category: '凍撻', name: '雜果凍撻', price: 23, unit: '件' },
+            { id: 'f2', category: '凍撻', name: '草莓凍撻', price: 23, unit: '件' },
+            { id: 'f3', category: '凍撻', name: '藍莓凍撻', price: 23, unit: '件' },
+            { id: 'f4', category: '凍撻', name: '水蜜桃凍撻', price: 23, unit: '件' },
+            { id: 'f5', category: '凍撻', name: '栗子凍撻', price: 23, unit: '件' },
+
+            // 芝士蛋糕（單位：個）
+            { id: 'ch1', category: '芝士蛋糕', name: '藍莓朱古力芝士', price: 32, unit: '個' },
+            { id: 'ch2', category: '芝士蛋糕', name: '伯爵茶蘋果芝士', price: 32, unit: '個' },
+            { id: 'ch3', category: '芝士蛋糕', name: '香草焙茶百香果芝士', price: 32, unit: '個' },
+            { id: 'ch4', category: '芝士蛋糕', name: '提拉米蘇芝士', price: 32, unit: '個' },
+            { id: 'ch5', category: '芝士蛋糕', name: '波子汽水芝士', price: 32, unit: '個' },
+            { id: 'ch6', category: '芝士蛋糕', name: '抹茶朱古力芝士', price: 32, unit: '個' },
+            { id: 'ch7', category: '芝士蛋糕', name: '朱古力芝士', price: 32, unit: '個' },
+            { id: 'ch8', category: '芝士蛋糕', name: '芒果芝士', price: 32, unit: '個' },
+            { id: 'ch9', category: '芝士蛋糕', name: '士多啤梨芝士', price: 32, unit: '個' },
+            { id: 'ch10', category: '芝士蛋糕', name: '水蜜桃芝士', price: 32, unit: '個' },
+            { id: 'ch11', category: '芝士蛋糕', name: '黑芝麻芝士', price: 32, unit: '個' },
+            { id: 'ch12', category: '芝士蛋糕', name: '鹽漬櫻花芝士', price: 32, unit: '個' },
+            { id: 'ch13', category: '芝士蛋糕', name: '柚子檸檬芝士', price: 32, unit: '個' },
+            { id: 'ch14', category: '芝士蛋糕', name: '焦糖榛子咖啡芝士', price: 32, unit: '個' },
+            { id: 'ch15', category: '芝士蛋糕', name: '開心果芝士', price: 32, unit: '個' },
+
+            // 窩夫（單位：塊）
+            { id: 'w1', category: '窩夫', name: '原味窩夫', price: 18, unit: '塊' },
+            { id: 'w2', category: '窩夫', name: '伯爵茶窩夫', price: 18, unit: '塊' },
+            { id: 'w3', category: '窩夫', name: '鐵觀音窩夫', price: 18, unit: '塊' },
+            { id: 'w4', category: '窩夫', name: '黑糖抹茶窩夫', price: 18, unit: '塊' },
+            { id: 'w5', category: '窩夫', name: '焙茶咖啡窩夫', price: 18, unit: '塊' },
+            { id: 'w6', category: '窩夫', name: '焦糖牛奶窩夫', price: 24, unit: '塊' },
+            { id: 'w7', category: '窩夫', name: '覆盆子窩夫', price: 24, unit: '塊' },
+            { id: 'w8', category: '窩夫', name: '宇治抹茶窩夫', price: 24, unit: '塊' },
+            { id: 'w9', category: '窩夫', name: '朱古力果仁窩夫', price: 24, unit: '塊' },
+            { id: 'w10', category: '窩夫', name: '香蕉朱古力窩夫', price: 24, unit: '塊' },
+
+            // 千層窩夫(需冷藏)(食用提示：即日食用)（單位：件）
+            { id: 'mw1', category: '千層窩夫', name: '提拉米蘇千層窩夫', price: 38, unit: '件', note: '需冷藏・即日食用' },
+            { id: 'mw2', category: '千層窩夫', name: '檸檬血橙千層窩夫', price: 38, unit: '件', note: '需冷藏・即日食用' },
+            { id: 'mw3', category: '千層窩夫', name: '焙茶藍莓千層窩夫', price: 38, unit: '件', note: '需冷藏・即日食用' },
+            { id: 'mw4', category: '千層窩夫', name: '草莓抹茶千層窩夫', price: 38, unit: '件', note: '需冷藏・即日食用' },
+            { id: 'mw5', category: '千層窩夫', name: '焦糖伯爵千層窩夫', price: 38, unit: '件', note: '需冷藏・即日食用' },
+            { id: 'mw6', category: '千層窩夫', name: '薄荷朱古力千層窩夫', price: 38, unit: '件', note: '需冷藏・即日食用' },
+
+            // 曲奇餅（單位：塊）
+            { id: 'ck1', category: '曲奇餅', name: '肉桂蘋果曲奇餅', price: 15, unit: '塊' },
+            { id: 'ck2', category: '曲奇餅', name: '燕麥提子曲奇餅', price: 15, unit: '塊' },
+            { id: 'ck3', category: '曲奇餅', name: '夏威夷果仁曲奇餅', price: 15, unit: '塊' },
+            { id: 'ck4', category: '曲奇餅', name: '雙重朱古力曲奇餅', price: 15, unit: '塊' },
+            { id: 'ck5', category: '曲奇餅', name: '布朗尼曲奇餅', price: 16, unit: '塊' },
+
+            // 散水餅/升職餅/派對精選拼盤盒
+            { id: 'p1', category: '散水餅/升職餅/派對精選拼盤盒', name: '8件迷你扁牛角套裝', price: 128, unit: '套' },
+            { id: 'p2', category: '散水餅/升職餅/派對精選拼盤盒', name: '12件酥皮吉拿棒盒裝', price: 345, unit: '盒' },
+            { id: 'p3', category: '散水餅/升職餅/派對精選拼盤盒', name: '25件彩虹迷你芝士蛋糕杯拼盤', price: 720, unit: '盤' },
+            { id: 'p4', category: '散水餅/升職餅/派對精選拼盤盒', name: '25件手工酥撻拼盤', price: 599, unit: '盤' },
+            { id: 'p5', category: '散水餅/升職餅/派對精選拼盤盒', name: '25件酥撻派對拼盤', price: 626, unit: '盤' },
+            { id: 'p6', category: '散水餅/升職餅/派對精選拼盤盒', name: '40件迷你扁牛角套裝', price: 640, unit: '套' },
+
+            // 甜品下午茶套裝
+            { id: 't1', category: '甜品下午茶套裝', name: '兩層甜品組合(共6件)', price: 151, unit: '套' },
+            { id: 't2', category: '甜品下午茶套裝', name: '三層甜品組合(共10件)', price: 244, unit: '套' },
+
+            // 曲奇餅/蛋卷/餅乾
+            { id: 'g1', category: '曲奇餅/蛋卷/餅乾', name: '煙肉芝士餅', price: 39, unit: '盒' },
+            { id: 'g2', category: '曲奇餅/蛋卷/餅乾', name: '牛油曲奇', price: 48, unit: '罐' },
+            { id: 'g3', category: '曲奇餅/蛋卷/餅乾', name: '海鹽芝士蛋卷', price: 48, unit: '罐' },
+            { id: 'g4', category: '曲奇餅/蛋卷/餅乾', name: '鹹蛋黃蛋卷', price: 48, unit: '罐' },
+            { id: 'g5', category: '曲奇餅/蛋卷/餅乾', name: '草莓蛋卷', price: 48, unit: '罐' },
+
+            // 原個蛋糕
+            { id: 'wc1', category: '原個蛋糕', name: '自選口味鮮果巴斯克(6-8人份量)', price: 580, unit: '個' },
+            { id: 'wc2', category: '原個蛋糕', name: '雙層芝士蛋糕', price: 268, unit: '個' }
+        ];
+
+        // ==================== 2. 全域狀態變數 ====================
+        let cart = {};
+        let orders = JSON.parse(localStorage.getItem('qs_orders') || '[]');
+        let currentCategory = '全部';
+        const DEFAULT_GS_WEBHOOK = 'https://script.google.com/macros/s/AKfycbwey0afGLp0RulYJtYInhYUWcYl7PR5wim--OHjZ2clfp9ADt5tsnsxmkVywDmoEiV_/exec';
+        let gsWebhookUrl = localStorage.getItem('qs_gs_webhook') || DEFAULT_GS_WEBHOOK;
+        let isAdminUnlocked = false;
+        let currentReceiptDataUrl = '';
+
+        // ==================== 3. 初始化 ====================
+        window.onload = function() {
+            const today = new Date().toISOString().slice(0, 10);
+            const currentMonth = new Date().toISOString().slice(0, 7);
+            document.getElementById('pickupDate').value = today;
+            document.getElementById('pickupTime').value = '14:00';
+            document.getElementById('filterMonth').value = currentMonth;
+            document.getElementById('gsWebhookUrl').value = gsWebhookUrl;
+
+            // 只有當網址包含 ?admin=1 時，先會顯示「店務員跟進 / 月結」按鈕
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('admin') === '1') {
+                document.getElementById('btnViewAdmin').classList.remove('hidden');
+            }
+
+            renderCategoryTabs();
+            renderProducts();
+            updateCartUI();
+            updateUnpaidBadge();
+        };
+
+        // ==================== 4. 視圖切換與密碼鎖 ====================
+        function switchView(view) {
+            if (view === 'admin' && !isAdminUnlocked) {
+                document.getElementById('adminPinInput').value = '';
+                openModal('adminPinModal');
+                setTimeout(() => document.getElementById('adminPinInput').focus(), 100);
+                return;
+            }
+            const viewOrder = document.getElementById('viewOrder');
+            const viewAdmin = document.getElementById('viewAdmin');
+            const btnOrder = document.getElementById('btnViewOrder');
+            const btnAdmin = document.getElementById('btnViewAdmin');
+
+            if (view === 'order') {
+                viewOrder.classList.remove('hidden');
+                viewAdmin.classList.add('hidden');
+                btnOrder.classList.add('tab-active');
+                btnOrder.classList.remove('text-brand-sand');
+                btnAdmin.classList.remove('tab-active');
+                btnAdmin.classList.add('text-brand-sand');
+            } else {
+                viewOrder.classList.add('hidden');
+                viewAdmin.classList.remove('hidden');
+                btnAdmin.classList.add('tab-active');
+                btnAdmin.classList.remove('text-brand-sand');
+                btnOrder.classList.remove('tab-active');
+                btnOrder.classList.add('text-brand-sand');
+                renderOrdersTable();
+                if (gsWebhookUrl) fetchOrdersFromGoogleSheets(true);
+            }
+        }
+
+        function verifyAdminPin() {
+            const val = document.getElementById('adminPinInput').value;
+            if (val === ADMIN_PASSWORD) {
+                isAdminUnlocked = true;
+                const staffDisc = document.getElementById('staffDiscountControl');
+                if (staffDisc) staffDisc.classList.remove('hidden');
+                closeModal('adminPinModal');
+                showToast('已解鎖店務員後台');
+                switchView('admin');
+            } else {
+                showToast('密碼錯誤，請重試', true);
+            }
+        }
+
+        function updateUnpaidBadge() {
+            const unpaidCount = orders.filter(o => o.paymentStatus === '未付款').length;
+            const badge = document.getElementById('unpaidBadge');
+            if (unpaidCount > 0) {
+                badge.textContent = unpaidCount;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        // ==================== 5. 分類與產品渲染 ====================
+        function renderCategoryTabs() {
+            const container = document.getElementById('categoryTabs');
+            container.innerHTML = CATEGORIES.map(cat => `
+                <button onclick="selectCategory('${cat}')" class="px-3.5 py-1.5 rounded-full text-xs font-medium transition border ${currentCategory === cat ? 'cat-active border-brand-gold' : 'bg-brand-cream border-brand-sand text-brand-brown hover:bg-brand-sand'}">
+                    ${cat}
+                </button>
+            `).join('');
+        }
+
+        function selectCategory(cat) {
+            currentCategory = cat;
+            renderCategoryTabs();
+            renderProducts();
+        }
+
+        function renderProducts() {
+            const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+            const grid = document.getElementById('productGrid');
+
+            const filtered = PRODUCTS.filter(p => {
+                const matchCat = currentCategory === '全部' || p.category === currentCategory;
+                const matchKw = !kw || p.name.toLowerCase().includes(kw) || p.category.toLowerCase().includes(kw);
+                return matchCat && matchKw;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-10 text-brand-brownLight/60 text-sm">找不到符合的產品</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(p => {
+                const qty = cart[p.id] || 0;
+                const promo = PROMO_RULES.find(r => r.enabled && r.productId === p.id);
+                return `
+                    <div class="bg-white rounded-2xl p-4 border ${qty > 0 ? 'border-brand-gold ring-1 ring-brand-gold/40' : 'border-brand-sand'} shadow-sm flex flex-col justify-between gap-3 transition hover:shadow-md relative">
+                        ${promo ? `<span class="absolute top-2.5 right-2.5 bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">${promo.label}</span>` : ''}
+                        <div>
+                            <div class="text-[10px] text-brand-goldDark font-medium mb-1">${p.category}</div>
+                            <h3 class="font-bold text-brand-brown text-sm leading-snug pr-10">${p.name}</h3>
+                            ${p.note ? `<p class="text-[10px] text-red-500 mt-0.5"><i class="fa-regular fa-snowflake mr-0.5"></i>${p.note}</p>` : ''}
+                        </div>
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-lg font-bold font-serif text-brand-goldDark">$${p.price}<span class="text-xs font-sans font-normal text-brand-brownLight"> / ${p.unit}</span></span>
+                                <div class="flex items-center gap-1.5">
+                                    <button onclick="changeQty('${p.id}', -1)" class="w-7 h-7 rounded-lg bg-brand-sand hover:bg-brand-gold/30 text-brand-brown font-bold flex items-center justify-center transition">-</button>
+                                    <input type="number" min="0" value="${qty}" onchange="setQty('${p.id}', this.value)" class="w-9 text-center text-sm font-bold text-brand-brown bg-brand-cream border border-brand-sand rounded-lg py-0.5 focus:outline-none focus:ring-1 focus:ring-brand-gold">
+                                    <button onclick="changeQty('${p.id}', 1)" class="w-7 h-7 rounded-lg bg-brand-brown hover:bg-brand-brownLight text-white font-bold flex items-center justify-center transition">+</button>
+                                </div>
+                            </div>
+                            <!-- 快捷數量按鈕 -->
+                            <div class="grid grid-cols-4 gap-1.5 pt-1 border-t border-brand-sand/50">
+                                <button onclick="changeQty('${p.id}', 2)" class="py-1 rounded-lg bg-brand-cream hover:bg-brand-gold hover:text-white border border-brand-sand text-[11px] font-medium text-brand-brown transition">+2</button>
+                                <button onclick="changeQty('${p.id}', 4)" class="py-1 rounded-lg bg-brand-cream hover:bg-brand-gold hover:text-white border border-brand-sand text-[11px] font-medium text-brand-brown transition">+4</button>
+                                <button onclick="changeQty('${p.id}', 8)" class="py-1 rounded-lg bg-brand-cream hover:bg-brand-gold hover:text-white border border-brand-sand text-[11px] font-medium text-brand-brown transition">+8</button>
+                                <button onclick="changeQty('${p.id}', 12)" class="py-1 rounded-lg bg-brand-cream hover:bg-brand-gold hover:text-white border border-brand-sand text-[11px] font-medium text-brand-brown transition">+12</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== 6. 購物車與金額計算 ====================
+        function changeQty(productId, delta) {
+            const newQty = (cart[productId] || 0) + delta;
+            if (newQty <= 0) delete cart[productId];
+            else cart[productId] = newQty;
+            renderProducts();
+            updateCartUI();
+        }
+
+        function setQty(productId, value) {
+            const val = parseInt(value, 10);
+            if (isNaN(val) || val <= 0) delete cart[productId];
+            else cart[productId] = val;
+            renderProducts();
+            updateCartUI();
+        }
+
+        function clearCart() {
+            if (Object.keys(cart).length === 0) return;
+            cart = {};
+            document.getElementById('discountValue').value = 0;
+            renderProducts();
+            updateCartUI();
+            showToast('已清空購物車');
+        }
+
+        function calculateTotals() {
+            let subtotal = 0, totalQty = 0, promoDiscount = 0;
+            const promoDetails = [], items = [];
+
+            for (const [id, qty] of Object.entries(cart)) {
+                const p = PRODUCTS.find(x => x.id === id);
+                if (p) {
+                    const lineTotal = p.price * qty;
+                    subtotal += lineTotal;
+                    totalQty += qty;
+                    items.push({ ...p, qty, lineTotal });
+
+                    const rule = PROMO_RULES.find(r => r.enabled && r.productId === id);
+                    if (rule && rule.buy > 0 && rule.free > 0) {
+                        const freeQty = Math.floor(qty / (rule.buy + rule.free)) * rule.free;
+                        if (freeQty > 0) {
+                            promoDiscount += freeQty * p.price;
+                            promoDetails.push(`${p.name} ${rule.label}(送${freeQty}${p.unit})`);
+                        }
+                    }
+                }
+            }
+
+            const afterPromo = Math.max(0, subtotal - promoDiscount);
+            const discType = document.getElementById('discountType').value;
+            const discVal = isAdminUnlocked ? (parseFloat(document.getElementById('discountValue').value) || 0) : 0;
+            let manualDiscount = 0;
+            if (discType === 'amount') manualDiscount = Math.min(discVal, afterPromo);
+            else if (discType === 'percent') manualDiscount = Math.round(afterPromo * (Math.min(Math.max(discVal, 0), 100) / 100));
+
+            const discountAmount = promoDiscount + manualDiscount;
+            const total = Math.max(0, subtotal - discountAmount);
+            return { items, totalQty, subtotal, promoDiscount, promoDetails, manualDiscount, discountAmount, total };
+        }
+
+        function updateCartUI() {
+            const { items, totalQty, subtotal, promoDiscount, promoDetails, manualDiscount, total } = calculateTotals();
+            document.getElementById('cartTotalQtyBadge').textContent = `${totalQty} 件`;
+            document.getElementById('summarySubtotal').textContent = `$${subtotal.toLocaleString()}`;
+            document.getElementById('summaryTotal').textContent = `$${total.toLocaleString()}`;
+
+            const promoRow = document.getElementById('promoRow');
+            if (promoDiscount > 0) {
+                promoRow.style.display = 'flex';
+                document.getElementById('promoLabel').innerHTML = `<i class="fa-solid fa-gift mr-1"></i>${promoDetails.join('、')}`;
+                document.getElementById('summaryPromoDiscount').textContent = `-$${promoDiscount.toLocaleString()}`;
+            } else promoRow.style.display = 'none';
+
+            const discRow = document.getElementById('discountRow');
+            if (manualDiscount > 0) {
+                discRow.style.display = 'flex';
+                document.getElementById('summaryDiscount').textContent = `-$${manualDiscount.toLocaleString()}`;
+            } else discRow.style.display = 'none';
+
+            const pct = Math.min(100, Math.round((total / FREE_SHIPPING_THRESHOLD) * 100));
+            document.getElementById('shippingProgressBar').style.width = `${pct}%`;
+            document.getElementById('shippingPercent').textContent = `${pct}%`;
+            const shippingText = document.getElementById('shippingText');
+            if (total >= FREE_SHIPPING_THRESHOLD) {
+                shippingText.innerHTML = `<span class="text-emerald-700 font-bold"><i class="fa-solid fa-truck-fast"></i> 已達 $2,500 免運費門檻！（偏遠地區除外）</span>`;
+                document.getElementById('shippingProgressBar').classList.replace('bg-brand-gold', 'bg-emerald-500');
+            } else {
+                shippingText.textContent = `再買 $${(FREE_SHIPPING_THRESHOLD - total).toLocaleString()} 即享免運費`;
+                document.getElementById('shippingProgressBar').classList.replace('bg-emerald-500', 'bg-brand-gold');
+            }
+
+            const listEl = document.getElementById('cartItemsList');
+            if (items.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-8 text-brand-brownLight/60 text-sm"><i class="fa-solid fa-basket-shopping text-3xl mb-2 opacity-40"></i><p>尚未選擇任何產品</p></div>`;
+            } else {
+                listEl.innerHTML = items.map(item => `
+                    <div class="py-2.5 flex justify-between items-center gap-2 text-sm">
+                        <div class="flex-grow min-w-0">
+                            <p class="font-medium text-brand-brown truncate">${item.name}</p>
+                            <p class="text-xs text-brand-brownLight">$${item.price} / ${item.unit}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="changeQty('${item.id}', -1)" class="w-6 h-6 rounded bg-brand-sand text-brand-brown text-xs flex items-center justify-center">-</button>
+                            <span class="w-6 text-center font-bold text-xs">${item.qty}</span>
+                            <button onclick="changeQty('${item.id}', 1)" class="w-6 h-6 rounded bg-brand-sand text-brand-brown text-xs flex items-center justify-center">+</button>
+                        </div>
+                        <span class="font-bold text-brand-brown w-14 text-right text-xs">$${item.lineTotal.toLocaleString()}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function toggleDeliveryFields() {
+            const method = document.querySelector('input[name="deliveryMethod"]:checked').value;
+            const star = document.getElementById('addrRequiredStar');
+            const addrInput = document.getElementById('deliveryAddress');
+            if (method.includes('送貨')) { star.classList.remove('hidden'); addrInput.classList.add('ring-1', 'ring-brand-gold'); }
+            else { star.classList.add('hidden'); addrInput.classList.remove('ring-1', 'ring-brand-gold'); }
+        }
+
+        function handleReceiptUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxWidth = 800;
+                    let width = img.width, height = img.height;
+                    if (width > maxWidth) { height = Math.round((height * maxWidth) / width); width = maxWidth; }
+                    canvas.width = width; canvas.height = height;
+                    canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+                    currentReceiptDataUrl = canvas.toDataURL('image/jpeg', 0.7);
+                    document.getElementById('receiptPreviewImg').src = currentReceiptDataUrl;
+                    document.getElementById('receiptPreviewBox').classList.remove('hidden');
+                    document.getElementById('clearReceiptBtn').classList.remove('hidden');
+                    document.getElementById('receiptUploadLabel').textContent = '已選擇：' + file.name;
+                    showToast('已載入付款記錄截圖');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearReceipt() {
+            currentReceiptDataUrl = '';
+            document.getElementById('paymentReceiptInput').value = '';
+            document.getElementById('receiptPreviewImg').src = '';
+            document.getElementById('receiptPreviewBox').classList.add('hidden');
+            document.getElementById('clearReceiptBtn').classList.add('hidden');
+            document.getElementById('receiptUploadLabel').textContent = '點擊選擇圖片或拍照';
+        }
+
+        // ==================== 7. 建立訂單、WhatsApp 落單與雲端同步 ====================
+        function buildOrderObject() {
+            const { items, totalQty, subtotal, discountAmount, total } = calculateTotals();
+            if (items.length === 0) { showToast('請先選擇最少一件產品', true); return null; }
+            const custName = document.getElementById('custName').value.trim();
+            const custPhone = document.getElementById('custPhone').value.trim();
+            const pickupDate = document.getElementById('pickupDate').value;
+            const pickupTime = document.getElementById('pickupTime').value;
+            const deliveryMethod = document.querySelector('input[name="deliveryMethod"]:checked').value;
+            const deliveryAddress = document.getElementById('deliveryAddress').value.trim();
+            const paymentMethod = document.getElementById('paymentMethod').value;
+            const paymentStatus = document.getElementById('paymentStatus').value;
+            const custNote = document.getElementById('custNote').value.trim();
+
+            if (!custName || !custPhone || !pickupDate || !pickupTime) {
+                showToast('請填寫所有必填欄位（姓名、電話、日期、時間）', true); return null;
+            }
+            if (deliveryMethod.includes('送貨') && !deliveryAddress) {
+                showToast('選擇送貨服務請填寫送貨地址', true); return null;
+            }
+
+            const now = new Date();
+            const id = 'QS' + now.getFullYear().toString().slice(-2) +
+                       String(now.getMonth() + 1).padStart(2, '0') +
+                       String(now.getDate()).padStart(2, '0') + '-' +
+                       String(Math.floor(100 + Math.random() * 900));
+
+            return {
+                id, createdAt: now.toLocaleString('zh-HK'), orderMonth: now.toISOString().slice(0, 7),
+                custName, custPhone, pickupDate, pickupTime, deliveryMethod,
+                deliveryAddress: deliveryAddress || '-', paymentMethod, paymentStatus,
+                custNote: custNote || '-', items,
+                itemsText: items.map(i => `${i.name} x${i.qty}${i.unit} ($${i.lineTotal})`).join('\n'),
+                totalQty, subtotal, discountAmount, total,
+                receiptImage: currentReceiptDataUrl || '', cloudSynced: false
+            };
+        }
+
+        async function saveOrder(order) {
+            orders.unshift(order);
+            localStorage.setItem('qs_orders', JSON.stringify(orders));
+            updateUnpaidBadge();
+            if (gsWebhookUrl) await syncOrderToGoogleSheets(order.id);
+        }
+
+        async function handleWhatsAppOrder() {
+            const order = buildOrderObject();
+            if (!order) return;
+            await saveOrder(order);
+
+            let msg = `👑 *酥妃皇后 Queen Sophie 訂單*\n單號：${order.id}\n━━━━━━━━━━━━━━\n`;
+            msg += `👤 客戶名稱：${order.custName}\n📞 聯絡電話：${order.custPhone}\n`;
+            msg += `📅 取貨日子：${order.pickupDate}\n⏰ 時間：${order.pickupTime}\n📍 取貨方式：${order.deliveryMethod}\n`;
+            if (order.deliveryMethod.includes('送貨')) msg += `🏠 送貨地址：${order.deliveryAddress}\n`;
+            msg += `━━━━━━━━━━━━━━\n🛍️ *訂購產品（共 ${order.totalQty} 件）：*\n`;
+            msg += order.items.map(i => `• ${i.name} x${i.qty}${i.unit} = $${i.lineTotal}`).join('\n');
+            msg += `\n━━━━━━━━━━━━━━\n小計：$${order.subtotal}\n`;
+            if (order.discountAmount > 0) msg += `優惠折扣：-$${order.discountAmount}\n`;
+            msg += `💰 *總金額：$${order.total}*\n💳 付款方式：${order.paymentMethod}（${order.paymentStatus}）\n`;
+            if (order.custNote !== '-') msg += `📝 備註：${order.custNote}\n`;
+            if (order.receiptImage) msg += `🧾 付款記錄：已在系統上傳截圖（亦可在下方對話再發送給店鋪）\n`;
+            msg += `━━━━━━━━━━━━━━\n※ 滿$2500免運費（不送上樓，偏遠地區除外）`;
+
+            window.open(`https://wa.me/${SHOP_WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
+            showToast('訂單已儲存，正在開啟 WhatsApp...');
+            resetOrderForm();
+        }
+
+        async function handleSaveOrderOnly() {
+            const order = buildOrderObject();
+            if (!order) return;
+            await saveOrder(order);
+            showToast(`訂單 ${order.id} 已儲存至後台！`);
+            resetOrderForm();
+        }
+
+        function resetOrderForm() {
+            cart = {};
+            document.getElementById('discountValue').value = 0;
+            document.getElementById('custName').value = '';
+            document.getElementById('custPhone').value = '';
+            document.getElementById('deliveryAddress').value = '';
+            document.getElementById('custNote').value = '';
+            clearReceipt();
+            renderProducts();
+            updateCartUI();
+        }
+
+        function saveWebhookUrl() {
+            gsWebhookUrl = document.getElementById('gsWebhookUrl').value.trim();
+            localStorage.setItem('qs_gs_webhook', gsWebhookUrl);
+            showToast(gsWebhookUrl ? '已儲存 Google Sheets 網址' : '已清除網址');
+        }
+
+        async function syncOrderToGoogleSheets(orderId) {
+            if (!gsWebhookUrl) { showToast('請先填寫 Google Sheets Webhook 網址', true); return; }
+            const order = orders.find(o => o.id === orderId);
+            if (!order) return;
+            try {
+                await fetch(gsWebhookUrl, {
+                    method: 'POST', mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(order)
+                });
+                order.cloudSynced = true;
+                localStorage.setItem('qs_orders', JSON.stringify(orders));
+                renderOrdersTable();
+                showToast(`訂單 ${order.id} 已傳送至 Google Sheets`);
+            } catch (err) {
+                showToast('上傳失敗，請檢查網址或網絡連線', true);
+            }
+        }
+
+        async function fetchOrdersFromGoogleSheets(silent = false) {
+            if (!gsWebhookUrl) { if (!silent) showToast('請先填寫 Google Sheets Webhook 網址', true); return; }
+            if (!silent) showToast('正在從雲端讀取全部訂單...');
+            try {
+                const res = await fetch(gsWebhookUrl);
+                const cloudOrders = await res.json();
+                if (Array.isArray(cloudOrders)) {
+                    orders = cloudOrders;
+                    localStorage.setItem('qs_orders', JSON.stringify(orders));
+                    updateUnpaidBadge();
+                    renderOrdersTable();
+                    if (!silent) showToast(`已同步雲端全部訂單（共 ${orders.length} 單）`);
+                }
+            } catch (err) {
+                if (!silent) showToast('讀取失敗，請確認已更新腳本並部署新版本', true);
+            }
+        }
+
+        // ==================== 8. 後台列表篩選（支援月份與指定日期） ====================
+        function clearDateFilterAndRender() {
+            document.getElementById('filterDate').value = '';
+            renderOrdersTable();
+        }
+
+        function renderOrdersTable() {
+            const statusFilter = document.getElementById('filterStatus').value;
+            const branchFilter = document.getElementById('filterBranch').value;
+            const monthFilter = document.getElementById('filterMonth').value;
+            const dateFilter = document.getElementById('filterDate').value;
+
+            const clearDateBtn = document.getElementById('clearDateBtn');
+            if (clearDateBtn) clearDateBtn.classList.toggle('hidden', !dateFilter);
+
+            const filtered = orders.filter(o => {
+                const matchStatus = statusFilter === 'all' || o.paymentStatus === statusFilter;
+                const matchBranch = branchFilter === 'all' || o.deliveryMethod === branchFilter;
+                const matchDateOrMonth = dateFilter
+                    ? (o.pickupDate === dateFilter)
+                    : (!monthFilter || (o.pickupDate && o.pickupDate.startsWith(monthFilter)));
+                return matchStatus && matchBranch && matchDateOrMonth;
+            });
+
+            let paidSum = 0, unpaidSum = 0, monthlySum = 0;
+            filtered.forEach(o => {
+                if (o.paymentStatus === '已取消') return;
+                monthlySum += Number(o.total) || 0;
+                if (o.paymentStatus === '已收款') paidSum += Number(o.total) || 0;
+                else unpaidSum += Number(o.total) || 0;
+            });
+
+            document.getElementById('statTotalOrders').textContent = filtered.length;
+            document.getElementById('statPaidAmount').textContent = `$${paidSum.toLocaleString()}`;
+            document.getElementById('statUnpaidAmount').textContent = `$${unpaidSum.toLocaleString()}`;
+            document.getElementById('statMonthlyTotal').textContent = `$${monthlySum.toLocaleString()}`;
+
+            const tbody = document.getElementById('ordersTableBody');
+            const emptyMsg = document.getElementById('emptyOrdersMsg');
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyMsg.classList.remove('hidden');
+                return;
+            }
+            emptyMsg.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map(o => `
+                <tr class="hover:bg-brand-cream/60 transition">
+                    <td class="py-3 px-4">
+                        <div class="font-bold text-brand-brown text-xs">${o.id}</div>
+                        <div class="text-[10px] text-brand-brownLight">${o.createdAt}</div>
+                    </td>
+                    <td class="py-3 px-4">
+                        <div class="font-medium text-brand-brown">${o.custName}</div>
+                        <div class="text-xs text-brand-brownLight">${o.custPhone}</div>
+                    </td>
+                    <td class="py-3 px-4">
+                        <div class="text-xs font-medium text-brand-brown">${o.pickupDate} ${o.pickupTime}</div>
+                        <span class="inline-block mt-0.5 text-[10px] px-2 py-0.5 rounded bg-brand-sand text-brand-brown">${o.deliveryMethod}</span>
+                    </td>
+                    <td class="py-3 px-4">
+                        <div class="font-bold font-serif text-brand-goldDark">$${(Number(o.total) || 0).toLocaleString()}</div>
+                        <div class="text-[11px] text-brand-brownLight">${o.paymentMethod}</div>
+                    </td>
+                    <td class="py-3 px-4 text-center">
+                        <button onclick="togglePaymentStatus('${o.id}')" class="px-3 py-1 rounded-full text-xs font-bold transition shadow-sm ${o.paymentStatus === '已收款' ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : (o.paymentStatus === '已取消' ? 'bg-gray-200 text-gray-600 hover:bg-gray-300 line-through' : 'bg-red-100 text-red-700 hover:bg-red-200')}">
+                            ${o.paymentStatus === '已收款' ? '🟢 已收款' : (o.paymentStatus === '已取消' ? '⚪ 已取消' : '🔴 未付款')}
+                        </button>
+                    </td>
+                    <td class="py-3 px-4 text-center">
+                        ${o.cloudSynced ?
+                            `<span class="text-emerald-600 text-xs font-medium"><i class="fa-solid fa-cloud-check"></i> 已同步</span>` :
+                            `<button onclick="syncOrderToGoogleSheets('${o.id}')" class="text-xs text-brand-goldDark hover:underline flex items-center justify-center gap-1 mx-auto"><i class="fa-solid fa-cloud-arrow-up"></i> 上傳</button>`
+                        }
+                    </td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                        <button onclick="sendWhatsAppConfirm('${o.id}')" class="p-1.5 text-[#25D366] hover:bg-emerald-50 rounded-lg" title="WhatsApp 確認訂單"><i class="fa-brands fa-whatsapp text-base"></i></button>
+                        <button onclick="viewOrderDetail('${o.id}')" class="p-1.5 text-brand-brown hover:bg-brand-sand rounded-lg" title="查看詳情"><i class="fa-regular fa-eye"></i></button>
+                        <button onclick="deleteOrder('${o.id}')" class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg" title="刪除訂單"><i class="fa-regular fa-trash-can"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function togglePaymentStatus(orderId) {
+            const order = orders.find(o => o.id === orderId);
+            if (!order) return;
+            order.paymentStatus = order.paymentStatus === '未付款' ? '已收款' : (order.paymentStatus === '已收款' ? '已取消' : '未付款');
+            localStorage.setItem('qs_orders', JSON.stringify(orders));
+            updateUnpaidBadge();
+            renderOrdersTable();
+            if (gsWebhookUrl) {
+                try {
+                    await fetch(gsWebhookUrl, {
+                        method: 'POST', mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'updateStatus', id: order.id, paymentStatus: order.paymentStatus })
+                    });
+                    showToast(`已更新為「${order.paymentStatus}」並同步至 Google Sheets`);
+                } catch (err) {
+                    showToast(`已本地更新為「${order.paymentStatus}」，但雲端同步失敗`, true);
+                }
+            } else showToast(`已更新狀態為「${order.paymentStatus}」`);
+        }
+
+        function deleteOrder(orderId) {
+            orders = orders.filter(o => o.id !== orderId);
+            localStorage.setItem('qs_orders', JSON.stringify(orders));
+            updateUnpaidBadge();
+            renderOrdersTable();
+            showToast('已刪除訂單紀錄');
+        }
+
+        function viewOrderDetail(orderId) {
+            const o = orders.find(x => x.id === orderId);
+            if (!o) return;
+            document.getElementById('orderDetailContent').innerHTML = `
+                <div class="grid grid-cols-2 gap-3 bg-brand-cream p-3 rounded-xl border border-brand-sand text-xs">
+                    <div><span class="text-brand-brownLight">單號：</span><strong class="text-brand-brown">${o.id}</strong></div>
+                    <div><span class="text-brand-brownLight">付款狀態：</span><strong>${o.paymentStatus}</strong></div>
+                    <div><span class="text-brand-brownLight">客戶：</span><strong>${o.custName}</strong></div>
+                    <div><span class="text-brand-brownLight">電話：</span><strong>${o.custPhone}</strong></div>
+                    <div><span class="text-brand-brownLight">取貨時間：</span><strong>${o.pickupDate} ${o.pickupTime}</strong></div>
+                    <div><span class="text-brand-brownLight">方式：</span><strong>${o.deliveryMethod}</strong></div>
+                    <div class="col-span-2"><span class="text-brand-brownLight">送貨地址：</span><strong>${o.deliveryAddress}</strong></div>
+                    <div class="col-span-2"><span class="text-brand-brownLight">客人備註：</span><strong>${o.custNote}</strong></div>
+                </div>
+                <div>
+                    <h4 class="font-bold text-brand-brown mb-2">產品明細（共 ${o.totalQty} 件）</h4>
+                    <div class="divide-y divide-brand-sand border border-brand-sand rounded-xl overflow-hidden">
+                        ${(o.items && o.items.length > 0) ? o.items.map(i => `<div class="flex justify-between px-3 py-2 text-xs"><span>${i.name} x${i.qty}${i.unit}</span><span class="font-bold">$${i.lineTotal}</span></div>`).join('') : `<div class="px-3 py-2 text-xs whitespace-pre-line text-brand-brown">${o.itemsText || '-'}</div>`}
+                    </div>
+                </div>
+                <!-- 店務員直接修改舊單折扣 -->
+                <div class="bg-brand-cream/80 p-3 rounded-xl border border-brand-gold/40 space-y-2">
+                    <div class="text-xs font-bold text-brand-brown flex items-center gap-1.5">
+                        <i class="fa-solid fa-tag text-brand-gold"></i> 修改此單折扣金額（$）
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <button onclick="applyQuickPercentDiscount('${o.id}', 5)" class="py-1 rounded-lg bg-white hover:bg-brand-gold hover:text-white border border-brand-sand text-[11px] font-bold text-brand-brown transition">95 折</button>
+                        <button onclick="applyQuickPercentDiscount('${o.id}', 10)" class="py-1 rounded-lg bg-white hover:bg-brand-gold hover:text-white border border-brand-sand text-[11px] font-bold text-brand-brown transition">9 折</button>
+                        <button onclick="applyQuickPercentDiscount('${o.id}', 15)" class="py-1 rounded-lg bg-white hover:bg-brand-gold hover:text-white border border-brand-sand text-[11px] font-bold text-brand-brown transition">85 折</button>
+                        <button onclick="applyQuickPercentDiscount('${o.id}', 20)" class="py-1 rounded-lg bg-white hover:bg-brand-gold hover:text-white border border-brand-sand text-[11px] font-bold text-brand-brown transition">8 折</button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="editOrderDiscountInput" min="0" value="${Number(o.discountAmount) || 0}" class="flex-1 min-w-0 w-0 px-3 py-1.5 bg-white border border-brand-sand rounded-lg text-sm font-bold text-brand-brown focus:outline-none focus:ring-2 focus:ring-brand-gold">
+                        <button onclick="updateOrderDiscount('${o.id}')" class="shrink-0 px-4 py-1.5 bg-brand-brown hover:bg-brand-brownLight text-white rounded-lg text-xs font-bold transition whitespace-nowrap">
+                            套用並同步
+                        </button>
+                    </div>
+                </div>
+                <div class="space-y-1 text-right text-sm pt-2 border-t border-brand-sand">
+                    <div class="text-brand-brownLight text-xs">小計：$${o.subtotal} ｜ 折扣：-$${o.discountAmount}</div>
+                    <div class="text-lg font-bold text-brand-goldDark font-serif">總金額：$${o.total}（${o.paymentMethod}）</div>
+                </div>
+                ${o.receiptImage ? `<div class="bg-brand-cream p-3 rounded-xl border border-brand-sand space-y-1.5"><div class="text-xs font-bold text-brand-brown flex items-center gap-1.5"><i class="fa-regular fa-image text-brand-gold"></i> 客人上傳的付款記錄</div><img src="${o.receiptImage}" alt="付款記錄" class="max-h-60 mx-auto rounded-lg border border-brand-sand/60 object-contain"></div>` : ''}
+                <div class="flex gap-2">
+                    <button onclick="sendWhatsAppConfirm('${o.id}')" class="flex-1 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold py-2.5 rounded-xl shadow transition flex items-center justify-center gap-2 text-sm active:scale-[0.98]"><i class="fa-brands fa-whatsapp text-lg"></i>一鍵 WhatsApp 確認</button>
+                    <button onclick="cancelOrderById('${o.id}')" class="px-4 bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 text-sm active:scale-[0.98]"><i class="fa-solid fa-ban"></i>標記已取消</button>
+                </div>
+            `;
+            openModal('orderDetailModal');
+        }
+
+        function applyQuickPercentDiscount(orderId, offPercent) {
+            const order = orders.find(o => o.id === orderId);
+            if (!order) return;
+            const subtotal = Number(order.subtotal) || 0;
+            const discountVal = Math.round(subtotal * (offPercent / 100));
+            const input = document.getElementById('editOrderDiscountInput');
+            if (input) input.value = discountVal;
+            updateOrderDiscount(orderId);
+        }
+
+        async function updateOrderDiscount(orderId) {
+            const order = orders.find(o => o.id === orderId);
+            if (!order) return;
+            const input = document.getElementById('editOrderDiscountInput');
+            const newDiscount = Math.max(0, Math.min(Number(input.value) || 0, Number(order.subtotal) || 0));
+            order.discountAmount = newDiscount;
+            order.total = Math.max(0, (Number(order.subtotal) || 0) - newDiscount);
+            localStorage.setItem('qs_orders', JSON.stringify(orders));
+            renderOrdersTable();
+            viewOrderDetail(orderId);
+            if (gsWebhookUrl) {
+                try {
+                    await fetch(gsWebhookUrl, {
+                        method: 'POST', mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            action: 'updateDiscount',
+                            id: order.id,
+                            discountAmount: order.discountAmount,
+                            total: order.total
+                        })
+                    });
+                    showToast(`已更新折扣至 -$${newDiscount}（總額 $${order.total}）並同步至 Google Sheets`);
+                } catch (err) {
+                    showToast(`已本地更新折扣，但雲端同步失敗`, true);
+                }
+            } else {
+                showToast(`已更新折扣至 -$${newDiscount}（總額 $${order.total}）`);
+            }
+        }
+
+        async function cancelOrderById(orderId) {
+            const order = orders.find(o => o.id === orderId);
+            if (!order) return;
+            order.paymentStatus = '已取消';
+            localStorage.setItem('qs_orders', JSON.stringify(orders));
+            updateUnpaidBadge();
+            renderOrdersTable();
+            closeModal('orderDetailModal');
+            if (gsWebhookUrl) {
+                try {
+                    await fetch(gsWebhookUrl, {
+                        method: 'POST', mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'updateStatus', id: order.id, paymentStatus: '已取消' })
+                    });
+                    showToast(`訂單 ${order.id} 已取消並同步至 Google Sheets`);
+                } catch (err) {
+                    showToast(`訂單 ${order.id} 已在本地取消，但雲端同步失敗`, true);
+                }
+            } else showToast(`訂單 ${order.id} 已標記為「已取消」`);
+        }
+
+        function sendWhatsAppConfirm(orderId) {
+            const o = orders.find(x => x.id === orderId);
+            if (!o) return;
+            let cleanPhone = String(o.custPhone).replace(/\D/g, '');
+            if (cleanPhone.length === 8) cleanPhone = '852' + cleanPhone;
+            let msg = o.paymentStatus === '已收款'
+                ? `你好 ${o.custName}！多謝惠顧酥妃皇后 Queen Sophie 👑\n\n我們已收到你的款項，確認你的訂單如下：\n`
+                : `你好 ${o.custName}！我們已收到你的酥妃皇后 Queen Sophie 訂單 👑\n\n`;
+            msg += `━━━━━━━━━━━━━━\n單號：${o.id}\n📅 取貨日子：${o.pickupDate}\n⏰ 時間：${o.pickupTime}\n📍 方式：${o.deliveryMethod}\n`;
+            if (String(o.deliveryMethod).includes('送貨')) msg += `🏠 地址：${o.deliveryAddress}\n`;
+            msg += `💰 總金額：$${(Number(o.total) || 0).toLocaleString()}（${o.paymentMethod} · ${o.paymentStatus}）\n━━━━━━━━━━━━━━\n`;
+            msg += o.paymentStatus === '未付款'
+                ? `\n請透過 ${o.paymentMethod} 付款後發送入數截圖給我們確認訂單，謝謝！`
+                : `\n我們已為你安排製作，屆時見！如有任何查詢歡迎隨時聯絡我們。`;
+            window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+            showToast('正在開啟 WhatsApp 確認訊息...');
+        }
+
+        function exportToCSV() {
+            if (orders.length === 0) { showToast('沒有可匯出的訂單', true); return; }
+            const headers = ['單號','建立時間','客戶名稱','聯絡電話','取貨日期','時間','取貨方式','送貨地址','產品明細','總件數','小計','折扣','總金額','付款方式','付款狀態','備註'];
+            const rows = orders.map(o => [
+                o.id, o.createdAt, o.custName, `="${o.custPhone}"`, o.pickupDate, o.pickupTime,
+                o.deliveryMethod, (o.deliveryAddress || '').replace(/,/g, ' '), (o.itemsText || '').replace(/\n/g, ' ; '),
+                o.totalQty, o.subtotal, o.discountAmount, o.total, o.paymentMethod, o.paymentStatus,
+                (o.custNote || '').replace(/,/g, ' ')
+            ]);
+            const csvContent = '\uFEFF' + [headers, ...rows].map(e => e.map(v => `"${v}"`).join(',')).join('\n');
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }));
+            link.download = `酥妃皇后_訂單月結_${new Date().toISOString().slice(0, 7)}.csv`;
+            link.click();
+            showToast('已匯出月結 CSV 檔案');
+        }
+
+        // ==================== 9. 工具函數 ====================
+        function openModal(id) { const el = document.getElementById(id); el.classList.remove('hidden'); el.classList.add('flex'); }
+        function closeModal(id) { const el = document.getElementById(id); el.classList.add('hidden'); el.classList.remove('flex'); }
+        function openScriptGuideModal() { openModal('scriptGuideModal'); }
+
+        function copyAppsScript() {
+            const textarea = document.createElement('textarea');
+            textarea.value = document.getElementById('appsScriptCode').innerText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('已複製 Google Apps Script 程式碼');
+        }
+
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.className = `fixed bottom-6 left-1/2 -translate-x-1/2 px-5 py-2.5 rounded-full shadow-lg text-sm font-medium transition-all duration-300 z-50 flex items-center gap-2 ${isError ? 'bg-red-600 text-white' : 'bg-brand-brown text-white'}`;
+            toast.style.opacity = '1';
+            setTimeout(() => { toast.style.opacity = '0'; }, 2600);
+        }
+    </script>
+</body>
+</html>
