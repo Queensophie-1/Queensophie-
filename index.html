@@ -57,9 +57,9 @@
     <header class="bg-brand-brown text-brand-cream sticky top-0 z-40 shadow-md">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-wrap justify-between items-center py-3 gap-2">
-                <!-- 品牌標誌 -->
+                <!-- 品牌標誌（連撳 2 下可叫出後台密碼鎖） -->
                 <div class="flex items-center space-x-3">
-                    <div class="w-10 h-10 rounded-full bg-brand-gold flex items-center justify-center text-white font-serif font-bold text-xl shadow">
+                    <div id="brandLogoBtn" onclick="handleLogoTap()" class="w-10 h-10 rounded-full bg-brand-gold flex items-center justify-center text-white font-serif font-bold text-xl shadow select-none cursor-pointer active:scale-95 transition">
                         Q
                     </div>
                     <div>
@@ -68,7 +68,7 @@
                     </div>
                 </div>
 
-                <!-- 視圖切換按鈕（預設只顯示客人落單；網址加上 ?admin=1 先會出現後台按鈕） -->
+                <!-- 視圖切換按鈕（預設只顯示客人落單；連撳 2 下 Q 字 Logo 或網址加 ?admin=1 可解鎖後台） -->
                 <nav id="topNav" class="flex bg-brand-brownLight/40 p-1 rounded-xl border border-brand-gold/30">
                     <button id="btnViewOrder" onclick="switchView('order')" class="px-3 sm:px-5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 tab-active">
                         <i class="fa-solid fa-cart-shopping"></i>
@@ -697,6 +697,8 @@ function doPost(e) {
         let gsWebhookUrl = localStorage.getItem('qs_gs_webhook') || DEFAULT_GS_WEBHOOK;
         let isAdminUnlocked = false;
         let currentReceiptDataUrl = '';
+        let logoTapCount = 0;
+        let logoTapTimer = null;
 
         // ==================== 3. 初始化 ====================
         window.onload = function() {
@@ -718,6 +720,19 @@ function doPost(e) {
             updateCartUI();
             updateUnpaidBadge();
         };
+
+        // 連撳 2 下左上角金色 Q 字 Logo 叫出後台密碼鎖
+        function handleLogoTap() {
+            logoTapCount++;
+            clearTimeout(logoTapTimer);
+            if (logoTapCount >= 2) {
+                logoTapCount = 0;
+                document.getElementById('btnViewAdmin').classList.remove('hidden');
+                switchView('admin');
+                return;
+            }
+            logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 600);
+        }
 
         // ==================== 4. 視圖切換與密碼鎖 ====================
         function switchView(view) {
@@ -755,6 +770,7 @@ function doPost(e) {
             const val = document.getElementById('adminPinInput').value;
             if (val === ADMIN_PASSWORD) {
                 isAdminUnlocked = true;
+                document.getElementById('btnViewAdmin').classList.remove('hidden');
                 const staffDisc = document.getElementById('staffDiscountControl');
                 if (staffDisc) staffDisc.classList.remove('hidden');
                 closeModal('adminPinModal');
