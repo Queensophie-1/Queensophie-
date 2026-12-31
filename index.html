@@ -396,6 +396,9 @@
                                 <i class="fa-solid fa-xmark"></i>
                             </button>
                         </div>
+                        <button type="button" onclick="clearAllFilters()" class="px-2.5 py-1.5 bg-brand-cream hover:bg-brand-sand border border-brand-sand text-brand-brownLight rounded-lg text-xs transition" title="顯示全部訂單">
+                            顯示全部
+                        </button>
                     </div>
                 </div>
 
@@ -706,7 +709,7 @@ function doPost(e) {
             const currentMonth = new Date().toISOString().slice(0, 7);
             document.getElementById('pickupDate').value = today;
             document.getElementById('pickupTime').value = '14:00';
-            document.getElementById('filterMonth').value = currentMonth;
+            document.getElementById('filterMonth').value = '';
             document.getElementById('gsWebhookUrl').value = gsWebhookUrl;
 
             // 只有當網址包含 ?admin=1 時，先會顯示「店務員跟進 / 月結」按鈕
@@ -1142,8 +1145,26 @@ function doPost(e) {
             }
         }
 
-        // ==================== 8. 後台列表篩選（支援月份與指定日期） ====================
+        // ==================== 8. 後台列表篩選（支援月份與指定日期 + 自動格式標準化） ====================
+        function normalizeDate(str) {
+            if (!str) return '';
+            const s = String(str).trim().replace(/\//g, '-');
+            const m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+            if (m) {
+                return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+            }
+            return s.slice(0, 10);
+        }
+
         function clearDateFilterAndRender() {
+            document.getElementById('filterDate').value = '';
+            renderOrdersTable();
+        }
+
+        function clearAllFilters() {
+            document.getElementById('filterStatus').value = 'all';
+            document.getElementById('filterBranch').value = 'all';
+            document.getElementById('filterMonth').value = '';
             document.getElementById('filterDate').value = '';
             renderOrdersTable();
         }
@@ -1160,9 +1181,10 @@ function doPost(e) {
             const filtered = orders.filter(o => {
                 const matchStatus = statusFilter === 'all' || o.paymentStatus === statusFilter;
                 const matchBranch = branchFilter === 'all' || o.deliveryMethod === branchFilter;
+                const normDate = normalizeDate(o.pickupDate);
                 const matchDateOrMonth = dateFilter
-                    ? (o.pickupDate === dateFilter)
-                    : (!monthFilter || (o.pickupDate && o.pickupDate.startsWith(monthFilter)));
+                    ? (normDate === dateFilter)
+                    : (!monthFilter || normDate.startsWith(monthFilter));
                 return matchStatus && matchBranch && matchDateOrMonth;
             });
 
@@ -1199,7 +1221,7 @@ function doPost(e) {
                         <div class="text-xs text-brand-brownLight">${o.custPhone}</div>
                     </td>
                     <td class="py-3 px-4">
-                        <div class="text-xs font-medium text-brand-brown">${o.pickupDate} ${o.pickupTime}</div>
+                        <div class="text-xs font-medium text-brand-brown">${normalizeDate(o.pickupDate)} ${o.pickupTime}</div>
                         <span class="inline-block mt-0.5 text-[10px] px-2 py-0.5 rounded bg-brand-sand text-brand-brown">${o.deliveryMethod}</span>
                     </td>
                     <td class="py-3 px-4">
@@ -1264,7 +1286,7 @@ function doPost(e) {
                     <div><span class="text-brand-brownLight">付款狀態：</span><strong>${o.paymentStatus}</strong></div>
                     <div><span class="text-brand-brownLight">客戶：</span><strong>${o.custName}</strong></div>
                     <div><span class="text-brand-brownLight">電話：</span><strong>${o.custPhone}</strong></div>
-                    <div><span class="text-brand-brownLight">取貨時間：</span><strong>${o.pickupDate} ${o.pickupTime}</strong></div>
+                    <div><span class="text-brand-brownLight">取貨時間：</span><strong>${normalizeDate(o.pickupDate)} ${o.pickupTime}</strong></div>
                     <div><span class="text-brand-brownLight">方式：</span><strong>${o.deliveryMethod}</strong></div>
                     <div class="col-span-2"><span class="text-brand-brownLight">送貨地址：</span><strong>${o.deliveryAddress}</strong></div>
                     <div class="col-span-2"><span class="text-brand-brownLight">客人備註：</span><strong>${o.custNote}</strong></div>
@@ -1377,7 +1399,7 @@ function doPost(e) {
             let msg = o.paymentStatus === '已收款'
                 ? `你好 ${o.custName}！多謝惠顧酥妃皇后 Queen Sophie 👑\n\n我們已收到你的款項，確認你的訂單如下：\n`
                 : `你好 ${o.custName}！我們已收到你的酥妃皇后 Queen Sophie 訂單 👑\n\n`;
-            msg += `━━━━━━━━━━━━━━\n單號：${o.id}\n📅 取貨日子：${o.pickupDate}\n⏰ 時間：${o.pickupTime}\n📍 方式：${o.deliveryMethod}\n`;
+            msg += `━━━━━━━━━━━━━━\n單號：${o.id}\n📅 取貨日子：${normalizeDate(o.pickupDate)}\n⏰ 時間：${o.pickupTime}\n📍 方式：${o.deliveryMethod}\n`;
             if (String(o.deliveryMethod).includes('送貨')) msg += `🏠 地址：${o.deliveryAddress}\n`;
             msg += `💰 總金額：$${(Number(o.total) || 0).toLocaleString()}（${o.paymentMethod} · ${o.paymentStatus}）\n━━━━━━━━━━━━━━\n`;
             msg += o.paymentStatus === '未付款'
@@ -1391,7 +1413,7 @@ function doPost(e) {
             if (orders.length === 0) { showToast('沒有可匯出的訂單', true); return; }
             const headers = ['單號','建立時間','客戶名稱','聯絡電話','取貨日期','時間','取貨方式','送貨地址','產品明細','總件數','小計','折扣','總金額','付款方式','付款狀態','備註'];
             const rows = orders.map(o => [
-                o.id, o.createdAt, o.custName, `="${o.custPhone}"`, o.pickupDate, o.pickupTime,
+                o.id, o.createdAt, o.custName, `="${o.custPhone}"`, normalizeDate(o.pickupDate), o.pickupTime,
                 o.deliveryMethod, (o.deliveryAddress || '').replace(/,/g, ' '), (o.itemsText || '').replace(/\n/g, ' ; '),
                 o.totalQty, o.subtotal, o.discountAmount, o.total, o.paymentMethod, o.paymentStatus,
                 (o.custNote || '').replace(/,/g, ' ')
