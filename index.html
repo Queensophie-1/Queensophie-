@@ -57,9 +57,9 @@
     <header class="bg-brand-brown text-brand-cream sticky top-0 z-40 shadow-md">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-wrap justify-between items-center py-3 gap-2">
-                <!-- 品牌標誌（連撳 2 下可叫出後台密碼鎖） -->
-                <div class="flex items-center space-x-3">
-                    <div id="brandLogoBtn" onclick="handleLogoTap()" class="w-10 h-10 rounded-full bg-brand-gold flex items-center justify-center text-white font-serif font-bold text-xl shadow select-none cursor-pointer active:scale-95 transition">
+                <!-- 品牌標誌（連撳 2 下解鎖後台暗門） -->
+                <div class="flex items-center space-x-3 select-none">
+                    <div id="brandLogoBtn" onclick="handleLogoTap()" class="w-10 h-10 rounded-full bg-brand-gold flex items-center justify-center text-white font-serif font-bold text-xl shadow cursor-pointer active:scale-95 transition">
                         Q
                     </div>
                     <div>
@@ -68,8 +68,8 @@
                     </div>
                 </div>
 
-                <!-- 視圖切換按鈕（預設只顯示客人落單；連撳 2 下 Q 字 Logo 或網址加 ?admin=1 可解鎖後台） -->
-                <nav id="topNav" class="flex bg-brand-brownLight/40 p-1 rounded-xl border border-brand-gold/30">
+                <!-- 視圖切換按鈕 -->
+                <nav class="flex bg-brand-brownLight/40 p-1 rounded-xl border border-brand-gold/30">
                     <button id="btnViewOrder" onclick="switchView('order')" class="px-3 sm:px-5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 tab-active">
                         <i class="fa-solid fa-cart-shopping"></i>
                         <span>客人落單</span>
@@ -217,7 +217,7 @@
                                 </div>
                             </div>
 
-                            <!-- 取貨方式選擇 -->
+                            <!-- 取貨方式選擇（4 個清晰選項） -->
                             <div>
                                 <label class="block text-xs font-medium text-brand-brown mb-1">取貨方式 / 出貨分店</label>
                                 <div class="grid grid-cols-2 gap-2">
@@ -346,7 +346,7 @@
                             <i class="fa-solid fa-table text-emerald-600"></i>
                             Google Sheets 自動上傳設定（公司月結用）
                         </h3>
-                        <p class="text-xs text-brand-brownLight mt-0.5">貼上你的 Google Apps Script Web App 網址，落單、更改付款狀態及修改舊單折扣都會自動雙向同步至試算表。</p>
+                        <p class="text-xs text-brand-brownLight mt-0.5">貼上你的 Google Apps Script Web App 網址，落單及更改「已收款 / 已取消」狀態都會自動雙向同步至試算表。</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button onclick="fetchOrdersFromGoogleSheets()" class="px-3.5 py-2 bg-brand-gold hover:bg-brand-goldDark text-white rounded-xl text-xs font-medium transition flex items-center gap-1.5 shadow-sm">
@@ -384,6 +384,8 @@
                         </select>
                         <select id="filterBranch" onchange="renderOrdersTable()" class="px-3 py-1.5 bg-brand-cream border border-brand-sand rounded-lg text-xs focus:outline-none">
                             <option value="all">全部分店 / 送貨</option>
+                            <option value="九龍城總單">九龍城（全部）</option>
+                            <option value="上環總單">上環（全部）</option>
                             <option value="九龍城自取">九龍城自取</option>
                             <option value="上環自取">上環自取</option>
                             <option value="九龍城送貨">九龍城送貨</option>
@@ -392,13 +394,10 @@
                         <input type="month" id="filterMonth" onchange="clearDateFilterAndRender()" class="px-3 py-1.5 bg-brand-cream border border-brand-sand rounded-lg text-xs focus:outline-none" title="按月份篩選">
                         <div class="flex items-center gap-1">
                             <input type="date" id="filterDate" onchange="renderOrdersTable()" class="px-3 py-1.5 bg-brand-cream border border-brand-sand rounded-lg text-xs focus:outline-none" title="按指定日期篩選">
-                            <button type="button" id="clearDateBtn" onclick="clearDateFilterAndRender()" class="hidden px-2 py-1.5 bg-brand-sand hover:bg-brand-gold/30 text-brand-brown rounded-lg text-xs transition" title="清除日期篩選">
-                                <i class="fa-solid fa-xmark"></i>
+                            <button type="button" onclick="clearAllFilters()" class="px-2.5 py-1.5 bg-brand-sand hover:bg-brand-gold/30 text-brand-brown rounded-lg text-xs font-medium transition">
+                                顯示全部
                             </button>
                         </div>
-                        <button type="button" onclick="clearAllFilters()" class="px-2.5 py-1.5 bg-brand-cream hover:bg-brand-sand border border-brand-sand text-brand-brownLight rounded-lg text-xs transition" title="顯示全部訂單">
-                            顯示全部
-                        </button>
                     </div>
                 </div>
 
@@ -479,8 +478,8 @@
                 <ol class="list-decimal pl-5 space-y-1">
                     <li>打開你的 Google Sheets，點選上方選單 <strong>「擴充功能」 → 「Apps Script」</strong>。</li>
                     <li>把下方程式碼完整複製並貼上（覆蓋原有內容），按儲存。</li>
-                    <li>點選右上角 <strong>「部署」 → 「新增部署作業」</strong>（或更新為「新版本」），類型選擇 <strong>「網頁應用程式」</strong>。</li>
-                    <li>「誰可以存取」選擇 <strong>「所有人」</strong>，部署後複製 <code>/exec</code> 網址貼回本系統「儲存網址」即可！</li>
+                    <li>點選右上角 <strong>「部署」 → 「管理部署作業」 → 編輯 → 版本選擇「新版本」</strong>。</li>
+                    <li>「誰可以存取」選擇 <strong>「所有人」</strong>，部署即可自動分開五個分頁並雙向同步！</li>
                 </ol>
                 <div class="relative bg-[#1e1e1e] text-[#d4d4d4] rounded-xl p-4 font-mono text-[11px] overflow-x-auto">
                     <button onclick="copyAppsScript()" class="absolute top-2 right-2 px-2.5 py-1 bg-brand-gold text-white rounded-lg text-[11px] font-sans hover:bg-brand-goldDark transition">
@@ -565,6 +564,42 @@ function doPost(e) {
         </div>
     </div>
 
+    <!-- Modal 4: 自選 25 件彩虹迷你芝士蛋糕杯口味選擇器 -->
+    <div id="customPlatterModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-xl border border-brand-sand overflow-hidden">
+            <div class="bg-brand-brown text-brand-cream px-5 py-3.5 flex justify-between items-center shrink-0">
+                <div>
+                    <h3 class="font-bold text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-cake-candles text-brand-gold"></i> <span id="customPlatterModalTitle">自選25件迷你芝士蛋糕杯口味</span>
+                    </h3>
+                    <p class="text-[11px] text-brand-sand/80 mt-0.5">共需選滿 25 件（每盤 $800）</p>
+                </div>
+                <button onclick="closeModal('customPlatterModal')" class="text-brand-sand hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <!-- 進度列 -->
+            <div class="bg-brand-cream px-5 py-2.5 border-b border-brand-sand shrink-0">
+                <div class="flex justify-between items-center text-xs mb-1">
+                    <span class="font-medium text-brand-brown">已選數量</span>
+                    <span id="customPlatterCountText" class="font-bold text-brand-goldDark">0 / 25 件</span>
+                </div>
+                <div class="w-full bg-brand-sand h-2 rounded-full overflow-hidden">
+                    <div id="customPlatterProgressBar" class="bg-brand-gold h-full rounded-full transition-all duration-200" style="width: 0%"></div>
+                </div>
+            </div>
+            <!-- 口味列表 -->
+            <div id="customPlatterFlavorList" class="p-4 overflow-y-auto divide-y divide-brand-sand/60 flex-grow"></div>
+            <!-- 底部按鈕 -->
+            <div class="p-4 border-t border-brand-sand bg-white flex gap-2 shrink-0">
+                <button type="button" onclick="resetCustomPlatterFlavors()" class="px-4 py-2.5 bg-brand-sand hover:bg-brand-gold/20 text-brand-brown rounded-xl text-xs font-medium transition">重設</button>
+                <button type="button" id="confirmCustomPlatterBtn" onclick="confirmCustomPlatterSelection()" disabled class="flex-1 py-2.5 bg-brand-brown text-white rounded-xl text-xs font-bold transition disabled:opacity-40 disabled:cursor-not-allowed">
+                    請先選滿 25 件（尚欠 25 件）
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- 提示訊息 Toast -->
     <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-brand-brown text-white px-5 py-2.5 rounded-full shadow-lg text-sm font-medium opacity-0 pointer-events-none transition-all duration-300 z-50 flex items-center gap-2">
         <span id="toastMsg">提示訊息</span>
@@ -575,11 +610,30 @@ function doPost(e) {
         const SHOP_WHATSAPP_NUMBER = ''; // 如需指定公司接收號碼，可填入例如 '85291234567'
         const ADMIN_PASSWORD = '8888';   // 店務員後台密碼
         const FREE_SHIPPING_THRESHOLD = 2500;
+        const DEFAULT_GS_WEBHOOK = 'https://script.google.com/macros/s/AKfycbwey0afGLp0RulYJtYInhYUWcYl7PR5wim--OHjZ2clfp9ADt5tsnsxmkVywDmoEiV_/exec';
 
-        // 「買 X 送 Y」自動優惠規則（將 enabled 改為 true 即可啟用）
+        // 「買 X 送 Y」自動優惠規則
         const PROMO_RULES = [
             { productId: 'c1', buy: 5, free: 1, label: '買5送1', enabled: false },
             { productId: 'c2', buy: 5, free: 1, label: '買5送1', enabled: false }
+        ];
+
+        const CUSTOM_CHEESECAKE_FLAVORS = [
+            { id: 'cf1', name: '蘋果伯爵茶', en: 'Apple Earl Grey' },
+            { id: 'cf2', name: '香草焙茶百香果', en: 'Vanilla Hojicha Passionfruit' },
+            { id: 'cf3', name: '藍莓朱古力', en: 'Blueberry Chocolate' },
+            { id: 'cf4', name: '提拉米蘇', en: 'Tiramisu' },
+            { id: 'cf5', name: '鹽漬櫻花', en: 'Salted Cherry Blossom' },
+            { id: 'cf6', name: '波子汽水', en: 'Ramune' },
+            { id: 'cf7', name: '焦糖咖啡榛子', en: 'Caramel Coffee Hazelnut' },
+            { id: 'cf8', name: '士多啤梨', en: 'Strawberry' },
+            { id: 'cf9', name: '水蜜桃', en: 'Peach' },
+            { id: 'cf10', name: '朱古力', en: 'Chocolate' },
+            { id: 'cf11', name: '柚子檸檬', en: 'Yuzu Lemon' },
+            { id: 'cf12', name: '芝麻', en: 'Sesame' },
+            { id: 'cf13', name: '開心果', en: 'Pistachio' },
+            { id: 'cf14', name: '抹茶', en: 'Matcha' },
+            { id: 'cf15', name: '芒果', en: 'Mango' }
         ];
 
         const CATEGORIES = [
@@ -598,7 +652,7 @@ function doPost(e) {
         ];
 
         const PRODUCTS = [
-            // 經典系列（單位：件）
+            // 經典系列
             { id: 'c1', category: '經典系列', name: '蛋撻', price: 13, unit: '件' },
             { id: 'c2', category: '經典系列', name: '葡撻', price: 18, unit: '件' },
             { id: 'c3', category: '經典系列', name: '鮮奶撻', price: 15, unit: '件' },
@@ -608,7 +662,7 @@ function doPost(e) {
             { id: 'c7', category: '經典系列', name: '紫米芝士撻', price: 25, unit: '件' },
             { id: 'c8', category: '經典系列', name: '開心果堅果撻', price: 28, unit: '件' },
 
-            // 手工酥撻（單位：件）
+            // 手工酥撻
             { id: 'm1', category: '手工酥撻', name: '朱古力脆米酥撻', price: 23, unit: '件' },
             { id: 'm2', category: '手工酥撻', name: '蘋果金寶酥撻', price: 23, unit: '件' },
             { id: 'm3', category: '手工酥撻', name: '焦糖果仁酥撻', price: 23, unit: '件' },
@@ -617,14 +671,14 @@ function doPost(e) {
             { id: 'm6', category: '手工酥撻', name: '焦糖海鹽酥撻', price: 28, unit: '件' },
             { id: 'm7', category: '手工酥撻', name: '開心果酥撻', price: 26, unit: '件' },
 
-            // 凍撻（單位：件）
+            // 凍撻
             { id: 'f1', category: '凍撻', name: '雜果凍撻', price: 23, unit: '件' },
             { id: 'f2', category: '凍撻', name: '草莓凍撻', price: 23, unit: '件' },
             { id: 'f3', category: '凍撻', name: '藍莓凍撻', price: 23, unit: '件' },
             { id: 'f4', category: '凍撻', name: '水蜜桃凍撻', price: 23, unit: '件' },
             { id: 'f5', category: '凍撻', name: '栗子凍撻', price: 23, unit: '件' },
 
-            // 芝士蛋糕（單位：個）
+            // 芝士蛋糕
             { id: 'ch1', category: '芝士蛋糕', name: '藍莓朱古力芝士', price: 32, unit: '個' },
             { id: 'ch2', category: '芝士蛋糕', name: '伯爵茶蘋果芝士', price: 32, unit: '個' },
             { id: 'ch3', category: '芝士蛋糕', name: '香草焙茶百香果芝士', price: 32, unit: '個' },
@@ -641,7 +695,7 @@ function doPost(e) {
             { id: 'ch14', category: '芝士蛋糕', name: '焦糖榛子咖啡芝士', price: 32, unit: '個' },
             { id: 'ch15', category: '芝士蛋糕', name: '開心果芝士', price: 32, unit: '個' },
 
-            // 窩夫（單位：塊）
+            // 窩夫
             { id: 'w1', category: '窩夫', name: '原味窩夫', price: 18, unit: '塊' },
             { id: 'w2', category: '窩夫', name: '伯爵茶窩夫', price: 18, unit: '塊' },
             { id: 'w3', category: '窩夫', name: '鐵觀音窩夫', price: 18, unit: '塊' },
@@ -653,7 +707,7 @@ function doPost(e) {
             { id: 'w9', category: '窩夫', name: '朱古力果仁窩夫', price: 24, unit: '塊' },
             { id: 'w10', category: '窩夫', name: '香蕉朱古力窩夫', price: 24, unit: '塊' },
 
-            // 千層窩夫(需冷藏)(食用提示：即日食用)（單位：件）
+            // 千層窩夫
             { id: 'mw1', category: '千層窩夫', name: '提拉米蘇千層窩夫', price: 38, unit: '件', note: '需冷藏・即日食用' },
             { id: 'mw2', category: '千層窩夫', name: '檸檬血橙千層窩夫', price: 38, unit: '件', note: '需冷藏・即日食用' },
             { id: 'mw3', category: '千層窩夫', name: '焙茶藍莓千層窩夫', price: 38, unit: '件', note: '需冷藏・即日食用' },
@@ -661,7 +715,7 @@ function doPost(e) {
             { id: 'mw5', category: '千層窩夫', name: '焦糖伯爵千層窩夫', price: 38, unit: '件', note: '需冷藏・即日食用' },
             { id: 'mw6', category: '千層窩夫', name: '薄荷朱古力千層窩夫', price: 38, unit: '件', note: '需冷藏・即日食用' },
 
-            // 曲奇餅（單位：塊）
+            // 曲奇餅
             { id: 'ck1', category: '曲奇餅', name: '肉桂蘋果曲奇餅', price: 15, unit: '塊' },
             { id: 'ck2', category: '曲奇餅', name: '燕麥提子曲奇餅', price: 15, unit: '塊' },
             { id: 'ck3', category: '曲奇餅', name: '夏威夷果仁曲奇餅', price: 15, unit: '塊' },
@@ -669,12 +723,20 @@ function doPost(e) {
             { id: 'ck5', category: '曲奇餅', name: '布朗尼曲奇餅', price: 16, unit: '塊' },
 
             // 散水餅/升職餅/派對精選拼盤盒
-            { id: 'p1', category: '散水餅/升職餅/派對精選拼盤盒', name: '8件迷你扁牛角套裝', price: 128, unit: '套' },
-            { id: 'p2', category: '散水餅/升職餅/派對精選拼盤盒', name: '12件酥皮吉拿棒盒裝', price: 345, unit: '盒' },
-            { id: 'p3', category: '散水餅/升職餅/派對精選拼盤盒', name: '25件彩虹迷你芝士蛋糕杯拼盤', price: 720, unit: '盤' },
-            { id: 'p4', category: '散水餅/升職餅/派對精選拼盤盒', name: '25件手工酥撻拼盤', price: 599, unit: '盤' },
-            { id: 'p5', category: '散水餅/升職餅/派對精選拼盤盒', name: '25件酥撻派對拼盤', price: 626, unit: '盤' },
-            { id: 'p6', category: '散水餅/升職餅/派對精選拼盤盒', name: '40件迷你扁牛角套裝', price: 640, unit: '套' },
+            { id: 'p1', category: '散水餅/升職餅/派對精選拼盤盒', name: '8件迷你扁牛角套裝', price: 128, unit: '套',
+              details: '一盒八件不同口味，每件獨立包裝：\n🩷 覆盆子 RaspberryFlat\n🌹 玄米玫瑰 GenmaiRoseFlat\n🍵 宇治抹茶 UjiMatchaFlat\n🥛 焦糖牛奶 CaramelLatteFlat\n🍫 朱古力果仁 ChocolateNutsFlat\n🤎 焙茶紅苺 HojichaCranberryFlat\n🍌 香蕉朱古力 BananaChocolateFlat\n🟤 原味 FlatCroissant' },
+            { id: 'p2', category: '散水餅/升職餅/派對精選拼盤盒', name: '12件酥皮吉拿棒盒裝', price: 345, unit: '盒',
+              details: '十二款口味 每款一件（每條透明袋獨立包裝）：\n• 原味 Original\n• 百香果焙茶 Passion Fruit Hojicha\n• 火龍果玄米茶 Dragon Fruit Genmai\n• 榛子牛奶 Hazelnut Milk\n• 芒果綠茶 Mango Green Tea\n• 士多啤梨雜莓 Strawberry and Mixed berries\n• 香蕉朱古力 Banana Chocolate\n• 朱古力開心果 Chocolate pistachio\n• 杏仁朱古力 Almond Chocolate\n• 蔓越野莓 Cranberry\n• 芭樂檸檬 Guava Lemon\n• 百香果柑橘朱古力 Passion Fruit Tangerine Chocolate' },
+            { id: 'p3', category: '散水餅/升職餅/派對精選拼盤盒', name: '25件彩虹迷你芝士蛋糕杯拼盤(固定口味)', price: 720, unit: '盤',
+              details: '固定口味 25 件：\n• 柚子檸檬 x3\n• 開心果 x3\n• 芝麻 x3\n• 芒果 x2\n• 士多啤梨 x2\n• 提拉米蘇 x2\n• 焦糖咖啡榛子 x2\n• 水蜜桃 x2\n• 朱古力 x2\n• 抹茶 x2\n• 香草焙茶百香果 x2' },
+            { id: 'p3b', category: '散水餅/升職餅/派對精選拼盤盒', name: '25件彩虹迷你芝士蛋糕杯拼盤(自選口味)', price: 800, unit: '盤', isCustomPlatter: true,
+              details: '客人自選口味及數量（共 25 件），支援多盤獨立自選口味！' },
+            { id: 'p4', category: '散水餅/升職餅/派對精選拼盤盒', name: '25件手工酥撻拼盤', price: 599, unit: '盤',
+              details: '以下每款 3 件：\n1. 香檸奶油酥撻\n2. 朱古力百香果酥撻\n3. 開心果酥撻\n4. 焦糖海鹽酥撻\n5. 焦糖果仁酥撻\n\n以下每款 2 件：\n6. 士多啤梨凍撻\n7. 雜果凍撻\n8. 水蜜桃凍撻\n9. 藍莓凍撻\n10. 蘋果金寶酥撻' },
+            { id: 'p5', category: '散水餅/升職餅/派對精選拼盤盒', name: '25件酥撻派對拼盤', price: 626, unit: '盤',
+              details: '以下 3 件：\n• 提拉米蘇凍撻\n\n以下每款 2 件：\n• 蘋果金寶酥撻、焦糖果仁酥撻、芒果抹茶撻、香檸奶油酥撻、焦糖海鹽酥撻、綠茶伯爵酥撻、開心果酥撻、藍莓凍撻、草莓凍撻、水蜜桃凍撻、雜果凍撻' },
+            { id: 'p6', category: '散水餅/升職餅/派對精選拼盤盒', name: '40件迷你扁牛角套裝', price: 640, unit: '套',
+              details: '共 10 款口味各 4 件：\n🍓 覆盆子 x4\n🌹 玄米玫瑰 x4\n🍵 宇治抹茶 x4\n🥛 焦糖牛奶 x4\n🍫 朱古力果仁 x4\n🤎 焙茶紅苺 x4\n🍊 香橙百香果 x4\n✨ 杏仁榛子脆脆 x4\n🍒 雜莓檸檬 x4\n🍋 檸檬柑橘 x4' },
 
             // 甜品下午茶套裝
             { id: 't1', category: '甜品下午茶套裝', name: '兩層甜品組合(共6件)', price: 151, unit: '套' },
@@ -694,9 +756,11 @@ function doPost(e) {
 
         // ==================== 2. 全域狀態變數 ====================
         let cart = {};
+        let customPlatters = [];
+        let customPlatterFlavors = {};
+        let editingPlatterIndex = -1;
         let orders = JSON.parse(localStorage.getItem('qs_orders') || '[]');
         let currentCategory = '全部';
-        const DEFAULT_GS_WEBHOOK = 'https://script.google.com/macros/s/AKfycbwey0afGLp0RulYJtYInhYUWcYl7PR5wim--OHjZ2clfp9ADt5tsnsxmkVywDmoEiV_/exec';
         let gsWebhookUrl = localStorage.getItem('qs_gs_webhook') || DEFAULT_GS_WEBHOOK;
         let isAdminUnlocked = false;
         let currentReceiptDataUrl = '';
@@ -706,15 +770,14 @@ function doPost(e) {
         // ==================== 3. 初始化 ====================
         window.onload = function() {
             const today = new Date().toISOString().slice(0, 10);
-            const currentMonth = new Date().toISOString().slice(0, 7);
             document.getElementById('pickupDate').value = today;
             document.getElementById('pickupTime').value = '14:00';
             document.getElementById('filterMonth').value = '';
             document.getElementById('gsWebhookUrl').value = gsWebhookUrl;
 
-            // 只有當網址包含 ?admin=1 時，先會顯示「店務員跟進 / 月結」按鈕
-            const urlParams = new URLSearchParams(window.location.search);
-            if (urlParams.get('admin') === '1') {
+            // 若網址帶有 ?admin=1，顯示後台按鈕
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('admin') === '1') {
                 document.getElementById('btnViewAdmin').classList.remove('hidden');
             }
 
@@ -724,7 +787,7 @@ function doPost(e) {
             updateUnpaidBadge();
         };
 
-        // 連撳 2 下左上角金色 Q 字 Logo 叫出後台密碼鎖
+        // 連撳 2 下左上角金色 Q 字 Logo 解鎖後台
         function handleLogoTap() {
             logoTapCount++;
             clearTimeout(logoTapTimer);
@@ -735,6 +798,17 @@ function doPost(e) {
                 return;
             }
             logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 600);
+        }
+
+        // 日期格式標準化工具（解決 2026/12/31 與 2026-12-31 不一致）
+        function normalizeDate(val) {
+            if (!val) return '';
+            const str = String(val).trim();
+            const match = str.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+            if (match) {
+                return `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
+            }
+            return str.slice(0, 10);
         }
 
         // ==================== 4. 視圖切換與密碼鎖 ====================
@@ -760,6 +834,7 @@ function doPost(e) {
             } else {
                 viewOrder.classList.add('hidden');
                 viewAdmin.classList.remove('hidden');
+                btnAdmin.classList.remove('hidden');
                 btnAdmin.classList.add('tab-active');
                 btnAdmin.classList.remove('text-brand-sand');
                 btnOrder.classList.remove('tab-active');
@@ -795,7 +870,119 @@ function doPost(e) {
             }
         }
 
-        // ==================== 5. 分類與產品渲染 ====================
+        // ==================== 5. 自選 25 件芝士蛋糕杯多盤邏輯 ====================
+        function getCustomPlatterTotalCount() {
+            return Object.values(customPlatterFlavors).reduce((sum, n) => sum + (Number(n) || 0), 0);
+        }
+
+        function formatPlatterFlavors(flavorObj) {
+            return CUSTOM_CHEESECAKE_FLAVORS
+                .filter(f => (flavorObj[f.id] || 0) > 0)
+                .map(f => `${f.name}x${flavorObj[f.id]}`)
+                .join('、');
+        }
+
+        function getCustomPlatterSummaryText() {
+            if (customPlatters.length === 0) return '';
+            if (customPlatters.length === 1) return formatPlatterFlavors(customPlatters[0]);
+            return customPlatters.map((p, idx) => `第${idx + 1}盤(${formatPlatterFlavors(p)})`).join(' ｜ ');
+        }
+
+        function openCustomPlatterModal(index = -1) {
+            editingPlatterIndex = index;
+            if (index >= 0 && customPlatters[index]) {
+                customPlatterFlavors = { ...customPlatters[index] };
+                document.getElementById('customPlatterModalTitle').textContent = `修改第 ${index + 1} 盤口味`;
+            } else {
+                customPlatterFlavors = {};
+                document.getElementById('customPlatterModalTitle').textContent = `新增第 ${customPlatters.length + 1} 盤口味`;
+            }
+            renderCustomPlatterFlavorList();
+            openModal('customPlatterModal');
+        }
+
+        function changeCustomFlavorQty(flavorId, delta) {
+            const currentTotal = getCustomPlatterTotalCount();
+            const currentQty = customPlatterFlavors[flavorId] || 0;
+            if (delta > 0 && currentTotal >= 25) {
+                showToast('此盤已選滿 25 件！', true);
+                return;
+            }
+            const nextQty = Math.max(0, currentQty + delta);
+            if (nextQty === 0) delete customPlatterFlavors[flavorId];
+            else customPlatterFlavors[flavorId] = nextQty;
+            renderCustomPlatterFlavorList();
+        }
+
+        function resetCustomPlatterFlavors() {
+            customPlatterFlavors = {};
+            renderCustomPlatterFlavorList();
+        }
+
+        function renderCustomPlatterFlavorList() {
+            const total = getCustomPlatterTotalCount();
+            const pct = Math.min(100, Math.round((total / 25) * 100));
+            document.getElementById('customPlatterCountText').textContent = `${total} / 25 件`;
+            const bar = document.getElementById('customPlatterProgressBar');
+            bar.style.width = `${pct}%`;
+            bar.classList.toggle('bg-emerald-500', total === 25);
+            bar.classList.toggle('bg-brand-gold', total !== 25);
+
+            const btn = document.getElementById('confirmCustomPlatterBtn');
+            if (total === 25) {
+                btn.disabled = false;
+                btn.textContent = editingPlatterIndex >= 0 ? '確認更新此盤口味' : '確認並加入購物車 ($800)';
+            } else {
+                btn.disabled = true;
+                btn.textContent = `請先選滿 25 件（尚欠 ${25 - total} 件）`;
+            }
+
+            document.getElementById('customPlatterFlavorList').innerHTML = CUSTOM_CHEESECAKE_FLAVORS.map(f => {
+                const qty = customPlatterFlavors[f.id] || 0;
+                return `
+                    <div class="py-2.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="text-sm font-bold text-brand-brown">${f.name}</div>
+                            <div class="text-[11px] text-brand-brownLight">${f.en}</div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" onclick="changeCustomFlavorQty('${f.id}', -1)" class="w-7 h-7 rounded-lg bg-brand-sand hover:bg-brand-gold/30 text-brand-brown font-bold flex items-center justify-center transition">-</button>
+                            <span class="w-6 text-center text-sm font-bold text-brand-brown">${qty}</span>
+                            <button type="button" onclick="changeCustomFlavorQty('${f.id}', 1)" class="w-7 h-7 rounded-lg bg-brand-brown hover:bg-brand-brownLight text-white font-bold flex items-center justify-center transition">+</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function confirmCustomPlatterSelection() {
+            if (getCustomPlatterTotalCount() !== 25) {
+                showToast('請選滿 25 件口味', true);
+                return;
+            }
+            if (editingPlatterIndex >= 0 && customPlatters[editingPlatterIndex]) {
+                customPlatters[editingPlatterIndex] = { ...customPlatterFlavors };
+                showToast(`已更新第 ${editingPlatterIndex + 1} 盤口味！`);
+            } else {
+                customPlatters.push({ ...customPlatterFlavors });
+                showToast(`已新增第 ${customPlatters.length} 盤並加入購物車！`);
+            }
+            cart['p3b'] = customPlatters.length;
+            closeModal('customPlatterModal');
+            renderProducts();
+            updateCartUI();
+        }
+
+        function removeCustomPlatter(index) {
+            customPlatters.splice(index, 1);
+            if (customPlatters.length > 0) cart['p3b'] = customPlatters.length;
+            else delete cart['p3b'];
+            renderProducts();
+            updateCartUI();
+            showToast(`已移除第 ${index + 1} 盤`);
+        }
+
+        // ==================== 6. 分類與產品渲染 ====================
         function renderCategoryTabs() {
             const container = document.getElementById('categoryTabs');
             container.innerHTML = CATEGORIES.map(cat => `
@@ -809,6 +996,11 @@ function doPost(e) {
             currentCategory = cat;
             renderCategoryTabs();
             renderProducts();
+        }
+
+        function toggleProductDetails(id) {
+            const el = document.getElementById('details-' + id);
+            if (el) el.classList.toggle('hidden');
         }
 
         function renderProducts() {
@@ -834,32 +1026,64 @@ function doPost(e) {
                         ${promo ? `<span class="absolute top-2.5 right-2.5 bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">${promo.label}</span>` : ''}
                         <div>
                             <div class="text-[10px] text-brand-goldDark font-medium mb-1">${p.category}</div>
-                            <h3 class="font-bold text-brand-brown text-sm leading-snug pr-10">${p.name}</h3>
+                            <h3 class="font-bold text-brand-brown text-sm leading-snug pr-4">${p.name}</h3>
                             ${p.note ? `<p class="text-[10px] text-red-500 mt-0.5"><i class="fa-regular fa-snowflake mr-0.5"></i>${p.note}</p>` : ''}
+                            ${p.details ? `
+                                <button type="button" onclick="toggleProductDetails('${p.id}')" class="mt-1.5 text-[11px] text-brand-goldDark hover:underline flex items-center gap-1">
+                                    <i class="fa-solid fa-circle-info"></i> 查看口味明細
+                                </button>
+                                <div id="details-${p.id}" class="hidden mt-1.5 p-2.5 bg-brand-cream rounded-xl border border-brand-sand text-[11px] text-brand-brownLight whitespace-pre-line leading-relaxed">${p.details}</div>
+                            ` : ''}
                         </div>
                         <div class="space-y-2.5">
-                            <div class="flex items-center justify-between">
-                                <span class="text-lg font-bold font-serif text-brand-goldDark">$${p.price}<span class="text-xs font-sans font-normal text-brand-brownLight"> / ${p.unit}</span></span>
-                                <div class="flex items-center gap-1.5">
-                                    <button onclick="changeQty('${p.id}', -1)" class="w-7 h-7 rounded-lg bg-brand-sand hover:bg-brand-gold/30 text-brand-brown font-bold flex items-center justify-center transition">-</button>
-                                    <input type="number" min="0" value="${qty}" onchange="setQty('${p.id}', this.value)" class="w-9 text-center text-sm font-bold text-brand-brown bg-brand-cream border border-brand-sand rounded-lg py-0.5 focus:outline-none focus:ring-1 focus:ring-brand-gold">
-                                    <button onclick="changeQty('${p.id}', 1)" class="w-7 h-7 rounded-lg bg-brand-brown hover:bg-brand-brownLight text-white font-bold flex items-center justify-center transition">+</button>
+                            ${p.isCustomPlatter ? `
+                                <div class="flex items-center justify-between">
+                                    <span class="text-lg font-bold font-serif text-brand-goldDark">$${p.price}<span class="text-xs font-sans font-normal text-brand-brownLight"> / ${p.unit}</span></span>
+                                    ${customPlatters.length > 0 ? `<span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">已加 ${customPlatters.length} 盤</span>` : ''}
                                 </div>
-                            </div>
-                            <!-- 快捷數量按鈕 -->
-                            <div class="grid grid-cols-4 gap-1.5 pt-1 border-t border-brand-sand/50">
-                                <button onclick="changeQty('${p.id}', 2)" class="py-1 rounded-lg bg-brand-cream hover:bg-brand-gold hover:text-white border border-brand-sand text-[11px] font-medium text-brand-brown transition">+2</button>
-                                <button onclick="changeQty('${p.id}', 4)" class="py-1 rounded-lg bg-brand-cream hover:bg-brand-gold hover:text-white border border-brand-sand text-[11px] font-medium text-brand-brown transition">+4</button>
-                                <button onclick="changeQty('${p.id}', 8)" class="py-1 rounded-lg bg-brand-cream hover:bg-brand-gold hover:text-white border border-brand-sand text-[11px] font-medium text-brand-brown transition">+8</button>
-                                <button onclick="changeQty('${p.id}', 12)" class="py-1 rounded-lg bg-brand-cream hover:bg-brand-gold hover:text-white border border-brand-sand text-[11px] font-medium text-brand-brown transition">+12</button>
-                            </div>
+                                ${customPlatters.length > 0 ? `
+                                    <div class="space-y-1.5 max-h-32 overflow-y-auto">
+                                        ${customPlatters.map((platter, idx) => `
+                                            <div class="bg-brand-cream/80 border border-brand-sand rounded-lg p-2 text-[11px] flex items-start justify-between gap-1.5">
+                                                <div class="min-w-0">
+                                                    <span class="font-bold text-brand-brown">第 ${idx + 1} 盤：</span>
+                                                    <span class="text-brand-brownLight">${formatPlatterFlavors(platter)}</span>
+                                                </div>
+                                                <div class="flex items-center gap-1 shrink-0">
+                                                    <button onclick="openCustomPlatterModal(${idx})" class="text-brand-goldDark hover:underline font-medium">改</button>
+                                                    <button onclick="removeCustomPlatter(${idx})" class="text-red-500 hover:text-red-700"><i class="fa-solid fa-xmark"></i></button>
+                                                </div>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                ` : ''}
+                                <button onclick="openCustomPlatterModal(-1)" class="w-full py-2 rounded-xl bg-brand-brown hover:bg-brand-brownLight text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm">
+                                    <i class="fa-solid fa-plus text-brand-gold"></i>
+                                    <span>${customPlatters.length === 0 ? '選擇口味 (自選 25 件)' : `新增第 ${customPlatters.length + 1} 盤 (再選 25 件)`}</span>
+                                </button>
+                            ` : `
+                                <div class="flex items-center justify-between">
+                                    <span class="text-lg font-bold font-serif text-brand-goldDark">$${p.price}<span class="text-xs font-sans font-normal text-brand-brownLight"> / ${p.unit}</span></span>
+                                    <div class="flex items-center gap-1.5">
+                                        <button onclick="changeQty('${p.id}', -1)" class="w-7 h-7 rounded-lg bg-brand-sand hover:bg-brand-gold/30 text-brand-brown font-bold flex items-center justify-center transition">-</button>
+                                        <input type="number" min="0" value="${qty}" onchange="setQty('${p.id}', this.value)" class="w-9 text-center text-sm font-bold text-brand-brown bg-brand-cream border border-brand-sand rounded-lg py-0.5 focus:outline-none focus:ring-1 focus:ring-brand-gold">
+                                        <button onclick="changeQty('${p.id}', 1)" class="w-7 h-7 rounded-lg bg-brand-brown hover:bg-brand-brownLight text-white font-bold flex items-center justify-center transition">+</button>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-4 gap-1.5 pt-1 border-t border-brand-sand/50">
+                                    <button onclick="changeQty('${p.id}', 2)" class="py-1 rounded-lg bg-brand-cream hover:bg-brand-gold hover:text-white border border-brand-sand text-[11px] font-medium text-brand-brown transition">+2</button>
+                                    <button onclick="changeQty('${p.id}', 4)" class="py-1 rounded-lg bg-brand-cream hover:bg-brand-gold hover:text-white border border-brand-sand text-[11px] font-medium text-brand-brown transition">+4</button>
+                                    <button onclick="changeQty('${p.id}', 8)" class="py-1 rounded-lg bg-brand-cream hover:bg-brand-gold hover:text-white border border-brand-sand text-[11px] font-medium text-brand-brown transition">+8</button>
+                                    <button onclick="changeQty('${p.id}', 12)" class="py-1 rounded-lg bg-brand-cream hover:bg-brand-gold hover:text-white border border-brand-sand text-[11px] font-medium text-brand-brown transition">+12</button>
+                                </div>
+                            `}
                         </div>
                     </div>
                 `;
             }).join('');
         }
 
-        // ==================== 6. 購物車與金額計算 ====================
+        // ==================== 7. 購物車與金額計算 ====================
         function changeQty(productId, delta) {
             const newQty = (cart[productId] || 0) + delta;
             if (newQty <= 0) delete cart[productId];
@@ -879,6 +1103,8 @@ function doPost(e) {
         function clearCart() {
             if (Object.keys(cart).length === 0) return;
             cart = {};
+            customPlatters = [];
+            customPlatterFlavors = {};
             document.getElementById('discountValue').value = 0;
             renderProducts();
             updateCartUI();
@@ -895,7 +1121,8 @@ function doPost(e) {
                     const lineTotal = p.price * qty;
                     subtotal += lineTotal;
                     totalQty += qty;
-                    items.push({ ...p, qty, lineTotal });
+                    const customSummary = p.isCustomPlatter ? getCustomPlatterSummaryText() : '';
+                    items.push({ ...p, qty, lineTotal, customSummary });
 
                     const rule = PROMO_RULES.find(r => r.enabled && r.productId === id);
                     if (rule && rule.buy > 0 && rule.free > 0) {
@@ -956,15 +1183,19 @@ function doPost(e) {
                 listEl.innerHTML = `<div class="text-center py-8 text-brand-brownLight/60 text-sm"><i class="fa-solid fa-basket-shopping text-3xl mb-2 opacity-40"></i><p>尚未選擇任何產品</p></div>`;
             } else {
                 listEl.innerHTML = items.map(item => `
-                    <div class="py-2.5 flex justify-between items-center gap-2 text-sm">
+                    <div class="py-2.5 flex justify-between items-start gap-2 text-sm">
                         <div class="flex-grow min-w-0">
                             <p class="font-medium text-brand-brown truncate">${item.name}</p>
                             <p class="text-xs text-brand-brownLight">$${item.price} / ${item.unit}</p>
+                            ${item.customSummary ? `<p class="text-[10px] text-brand-goldDark mt-0.5 leading-snug">${item.customSummary}</p>` : ''}
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <button onclick="changeQty('${item.id}', -1)" class="w-6 h-6 rounded bg-brand-sand text-brand-brown text-xs flex items-center justify-center">-</button>
-                            <span class="w-6 text-center font-bold text-xs">${item.qty}</span>
-                            <button onclick="changeQty('${item.id}', 1)" class="w-6 h-6 rounded bg-brand-sand text-brand-brown text-xs flex items-center justify-center">+</button>
+                            ${item.isCustomPlatter
+                                ? `<span class="text-xs font-bold text-brand-brown px-1">${item.qty} 盤</span>`
+                                : `<button onclick="changeQty('${item.id}', -1)" class="w-6 h-6 rounded bg-brand-sand text-brand-brown text-xs flex items-center justify-center">-</button>
+                                   <span class="w-6 text-center font-bold text-xs">${item.qty}</span>
+                                   <button onclick="changeQty('${item.id}', 1)" class="w-6 h-6 rounded bg-brand-sand text-brand-brown text-xs flex items-center justify-center">+</button>`
+                            }
                         </div>
                         <span class="font-bold text-brand-brown w-14 text-right text-xs">$${item.lineTotal.toLocaleString()}</span>
                     </div>
@@ -1014,7 +1245,7 @@ function doPost(e) {
             document.getElementById('receiptUploadLabel').textContent = '點擊選擇圖片或拍照';
         }
 
-        // ==================== 7. 建立訂單、WhatsApp 落單與雲端同步 ====================
+        // ==================== 8. 建立訂單、WhatsApp 落單與雲端同步 ====================
         function buildOrderObject() {
             const { items, totalQty, subtotal, discountAmount, total } = calculateTotals();
             if (items.length === 0) { showToast('請先選擇最少一件產品', true); return null; }
@@ -1041,12 +1272,15 @@ function doPost(e) {
                        String(now.getDate()).padStart(2, '0') + '-' +
                        String(Math.floor(100 + Math.random() * 900));
 
+            const itemsText = items.map(i =>
+                `${i.name} x${i.qty}${i.unit} ($${i.lineTotal})${i.customSummary ? `\n   └ ${i.customSummary}` : ''}`
+            ).join('\n');
+
             return {
                 id, createdAt: now.toLocaleString('zh-HK'), orderMonth: now.toISOString().slice(0, 7),
-                custName, custPhone, pickupDate, pickupTime, deliveryMethod,
+                custName, custPhone, pickupDate: normalizeDate(pickupDate), pickupTime, deliveryMethod,
                 deliveryAddress: deliveryAddress || '-', paymentMethod, paymentStatus,
-                custNote: custNote || '-', items,
-                itemsText: items.map(i => `${i.name} x${i.qty}${i.unit} ($${i.lineTotal})`).join('\n'),
+                custNote: custNote || '-', items, itemsText,
                 totalQty, subtotal, discountAmount, total,
                 receiptImage: currentReceiptDataUrl || '', cloudSynced: false
             };
@@ -1069,7 +1303,7 @@ function doPost(e) {
             msg += `📅 取貨日子：${order.pickupDate}\n⏰ 時間：${order.pickupTime}\n📍 取貨方式：${order.deliveryMethod}\n`;
             if (order.deliveryMethod.includes('送貨')) msg += `🏠 送貨地址：${order.deliveryAddress}\n`;
             msg += `━━━━━━━━━━━━━━\n🛍️ *訂購產品（共 ${order.totalQty} 件）：*\n`;
-            msg += order.items.map(i => `• ${i.name} x${i.qty}${i.unit} = $${i.lineTotal}`).join('\n');
+            msg += order.items.map(i => `• ${i.name} x${i.qty}${i.unit} = $${i.lineTotal}${i.customSummary ? `\n   └ ${i.customSummary}` : ''}`).join('\n');
             msg += `\n━━━━━━━━━━━━━━\n小計：$${order.subtotal}\n`;
             if (order.discountAmount > 0) msg += `優惠折扣：-$${order.discountAmount}\n`;
             msg += `💰 *總金額：$${order.total}*\n💳 付款方式：${order.paymentMethod}（${order.paymentStatus}）\n`;
@@ -1092,6 +1326,8 @@ function doPost(e) {
 
         function resetOrderForm() {
             cart = {};
+            customPlatters = [];
+            customPlatterFlavors = {};
             document.getElementById('discountValue').value = 0;
             document.getElementById('custName').value = '';
             document.getElementById('custPhone').value = '';
@@ -1134,7 +1370,7 @@ function doPost(e) {
                 const res = await fetch(gsWebhookUrl);
                 const cloudOrders = await res.json();
                 if (Array.isArray(cloudOrders)) {
-                    orders = cloudOrders;
+                    orders = cloudOrders.map(o => ({ ...o, pickupDate: normalizeDate(o.pickupDate) }));
                     localStorage.setItem('qs_orders', JSON.stringify(orders));
                     updateUnpaidBadge();
                     renderOrdersTable();
@@ -1145,17 +1381,7 @@ function doPost(e) {
             }
         }
 
-        // ==================== 8. 後台列表篩選（支援月份與指定日期 + 自動格式標準化） ====================
-        function normalizeDate(str) {
-            if (!str) return '';
-            const s = String(str).trim().replace(/\//g, '-');
-            const m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
-            if (m) {
-                return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
-            }
-            return s.slice(0, 10);
-        }
-
+        // ==================== 9. 後台列表篩選 ====================
         function clearDateFilterAndRender() {
             document.getElementById('filterDate').value = '';
             renderOrdersTable();
@@ -1175,16 +1401,17 @@ function doPost(e) {
             const monthFilter = document.getElementById('filterMonth').value;
             const dateFilter = document.getElementById('filterDate').value;
 
-            const clearDateBtn = document.getElementById('clearDateBtn');
-            if (clearDateBtn) clearDateBtn.classList.toggle('hidden', !dateFilter);
-
             const filtered = orders.filter(o => {
+                const orderDate = normalizeDate(o.pickupDate);
                 const matchStatus = statusFilter === 'all' || o.paymentStatus === statusFilter;
-                const matchBranch = branchFilter === 'all' || o.deliveryMethod === branchFilter;
-                const normDate = normalizeDate(o.pickupDate);
+                let matchBranch = true;
+                if (branchFilter === '九龍城總單') matchBranch = String(o.deliveryMethod).includes('九龍城');
+                else if (branchFilter === '上環總單') matchBranch = String(o.deliveryMethod).includes('上環');
+                else if (branchFilter !== 'all') matchBranch = o.deliveryMethod === branchFilter;
+
                 const matchDateOrMonth = dateFilter
-                    ? (normDate === dateFilter)
-                    : (!monthFilter || normDate.startsWith(monthFilter));
+                    ? (orderDate === dateFilter)
+                    : (!monthFilter || (orderDate && orderDate.startsWith(monthFilter)));
                 return matchStatus && matchBranch && matchDateOrMonth;
             });
 
@@ -1294,30 +1521,21 @@ function doPost(e) {
                 <div>
                     <h4 class="font-bold text-brand-brown mb-2">產品明細（共 ${o.totalQty} 件）</h4>
                     <div class="divide-y divide-brand-sand border border-brand-sand rounded-xl overflow-hidden">
-                        ${(o.items && o.items.length > 0) ? o.items.map(i => `<div class="flex justify-between px-3 py-2 text-xs"><span>${i.name} x${i.qty}${i.unit}</span><span class="font-bold">$${i.lineTotal}</span></div>`).join('') : `<div class="px-3 py-2 text-xs whitespace-pre-line text-brand-brown">${o.itemsText || '-'}</div>`}
+                        ${(o.items && o.items.length > 0) ? o.items.map(i => `<div class="flex justify-between px-3 py-2 text-xs"><div><span>${i.name} x${i.qty}${i.unit}</span>${i.customSummary ? `<div class="text-[10px] text-brand-goldDark">${i.customSummary}</div>` : ''}</div><span class="font-bold shrink-0">$${i.lineTotal}</span></div>`).join('') : `<div class="px-3 py-2 text-xs whitespace-pre-line text-brand-brown">${o.itemsText || '-'}</div>`}
                     </div>
                 </div>
-                <!-- 店務員直接修改舊單折扣 -->
-                <div class="bg-brand-cream/80 p-3 rounded-xl border border-brand-gold/40 space-y-2">
-                    <div class="text-xs font-bold text-brand-brown flex items-center gap-1.5">
-                        <i class="fa-solid fa-tag text-brand-gold"></i> 修改此單折扣金額（$）
+                <div class="bg-brand-cream p-3 rounded-xl border border-brand-sand space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-brand-brownLight">產品小計：<strong>$${o.subtotal}</strong></span>
+                        <span class="text-brand-brown font-bold">修改折扣 ($)</span>
                     </div>
-                    <div class="grid grid-cols-4 gap-1.5">
-                        <button onclick="applyQuickPercentDiscount('${o.id}', 5)" class="py-1 rounded-lg bg-white hover:bg-brand-gold hover:text-white border border-brand-sand text-[11px] font-bold text-brand-brown transition">95 折</button>
-                        <button onclick="applyQuickPercentDiscount('${o.id}', 10)" class="py-1 rounded-lg bg-white hover:bg-brand-gold hover:text-white border border-brand-sand text-[11px] font-bold text-brand-brown transition">9 折</button>
-                        <button onclick="applyQuickPercentDiscount('${o.id}', 15)" class="py-1 rounded-lg bg-white hover:bg-brand-gold hover:text-white border border-brand-sand text-[11px] font-bold text-brand-brown transition">85 折</button>
-                        <button onclick="applyQuickPercentDiscount('${o.id}', 20)" class="py-1 rounded-lg bg-white hover:bg-brand-gold hover:text-white border border-brand-sand text-[11px] font-bold text-brand-brown transition">8 折</button>
+                    <div class="flex gap-1.5">
+                        <input type="number" id="editOrderDiscountInput" min="0" value="${o.discountAmount || 0}" class="flex-1 px-2.5 py-1.5 bg-white border border-brand-sand rounded-lg text-xs text-right focus:outline-none focus:ring-1 focus:ring-brand-gold">
+                        <button onclick="applyQuickPercentDiscount('${o.id}', 5)" class="px-2 py-1.5 bg-brand-sand hover:bg-brand-gold/30 rounded-lg text-[11px] font-bold">95折</button>
+                        <button onclick="applyQuickPercentDiscount('${o.id}', 10)" class="px-2 py-1.5 bg-brand-sand hover:bg-brand-gold/30 rounded-lg text-[11px] font-bold">9折</button>
+                        <button onclick="updateOrderDiscount('${o.id}')" class="px-3 py-1.5 bg-brand-brown text-white rounded-lg text-[11px] font-bold">更新</button>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <input type="number" id="editOrderDiscountInput" min="0" value="${Number(o.discountAmount) || 0}" class="flex-1 min-w-0 w-0 px-3 py-1.5 bg-white border border-brand-sand rounded-lg text-sm font-bold text-brand-brown focus:outline-none focus:ring-2 focus:ring-brand-gold">
-                        <button onclick="updateOrderDiscount('${o.id}')" class="shrink-0 px-4 py-1.5 bg-brand-brown hover:bg-brand-brownLight text-white rounded-lg text-xs font-bold transition whitespace-nowrap">
-                            套用並同步
-                        </button>
-                    </div>
-                </div>
-                <div class="space-y-1 text-right text-sm pt-2 border-t border-brand-sand">
-                    <div class="text-brand-brownLight text-xs">小計：$${o.subtotal} ｜ 折扣：-$${o.discountAmount}</div>
-                    <div class="text-lg font-bold text-brand-goldDark font-serif">總金額：$${o.total}（${o.paymentMethod}）</div>
+                    <div class="text-right text-lg font-bold text-brand-goldDark font-serif pt-1 border-t border-brand-sand/60">總金額：$${o.total}（${o.paymentMethod}）</div>
                 </div>
                 ${o.receiptImage ? `<div class="bg-brand-cream p-3 rounded-xl border border-brand-sand space-y-1.5"><div class="text-xs font-bold text-brand-brown flex items-center gap-1.5"><i class="fa-regular fa-image text-brand-gold"></i> 客人上傳的付款記錄</div><img src="${o.receiptImage}" alt="付款記錄" class="max-h-60 mx-auto rounded-lg border border-brand-sand/60 object-contain"></div>` : ''}
                 <div class="flex gap-2">
@@ -1341,10 +1559,9 @@ function doPost(e) {
         async function updateOrderDiscount(orderId) {
             const order = orders.find(o => o.id === orderId);
             if (!order) return;
-            const input = document.getElementById('editOrderDiscountInput');
-            const newDiscount = Math.max(0, Math.min(Number(input.value) || 0, Number(order.subtotal) || 0));
-            order.discountAmount = newDiscount;
-            order.total = Math.max(0, (Number(order.subtotal) || 0) - newDiscount);
+            const val = Math.max(0, Number(document.getElementById('editOrderDiscountInput').value) || 0);
+            order.discountAmount = val;
+            order.total = Math.max(0, (Number(order.subtotal) || 0) - val);
             localStorage.setItem('qs_orders', JSON.stringify(orders));
             renderOrdersTable();
             viewOrderDetail(orderId);
@@ -1353,20 +1570,13 @@ function doPost(e) {
                     await fetch(gsWebhookUrl, {
                         method: 'POST', mode: 'no-cors',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            action: 'updateDiscount',
-                            id: order.id,
-                            discountAmount: order.discountAmount,
-                            total: order.total
-                        })
+                        body: JSON.stringify({ action: 'updateDiscount', id: order.id, discountAmount: order.discountAmount, total: order.total })
                     });
-                    showToast(`已更新折扣至 -$${newDiscount}（總額 $${order.total}）並同步至 Google Sheets`);
+                    showToast('已更新折扣並同步至 Google Sheets');
                 } catch (err) {
-                    showToast(`已本地更新折扣，但雲端同步失敗`, true);
+                    showToast('已本地更新折扣，但雲端同步失敗', true);
                 }
-            } else {
-                showToast(`已更新折扣至 -$${newDiscount}（總額 $${order.total}）`);
-            }
+            } else showToast('已更新折扣金額');
         }
 
         async function cancelOrderById(orderId) {
@@ -1426,7 +1636,7 @@ function doPost(e) {
             showToast('已匯出月結 CSV 檔案');
         }
 
-        // ==================== 9. 工具函數 ====================
+        // ==================== 10. 工具函數 ====================
         function openModal(id) { const el = document.getElementById(id); el.classList.remove('hidden'); el.classList.add('flex'); }
         function closeModal(id) { const el = document.getElementById(id); el.classList.add('hidden'); el.classList.remove('flex'); }
         function openScriptGuideModal() { openModal('scriptGuideModal'); }
