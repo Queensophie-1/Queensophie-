@@ -120,6 +120,19 @@
                             <li class="font-medium text-brand-brown">本公司擁有最後決定權。</li>
                         </ul>
                     </div>
+
+                    <!-- 免責聲明卡片 -->
+                    <div class="bg-white rounded-2xl p-5 border border-brand-sand shadow-sm text-sm space-y-2">
+                        <h3 class="font-bold text-brand-brown flex items-center gap-2 text-base">
+                            <i class="fa-solid fa-shield-halved text-brand-gold"></i>
+                            免責聲明
+                        </h3>
+                        <ul class="list-disc pl-5 space-y-1.5 text-brand-brownLight text-xs sm:text-sm leading-relaxed">
+                            <li><strong>保存與食用：</strong> 產品不含防腐劑，建議冷藏並即日食用；存放不當恕不負責。</li>
+                            <li><strong>運輸與天氣：</strong> 如因惡劣天氣（如八號風球/黑雨）、交通擠塞或運輸途中損壞引致延誤，本公司概不負責。</li>
+                            <li>所有產品均為手工製作（含蛋、奶、麩質及堅果），實物或與圖片略有差異，酥妃皇后保留最終決定權。</li>
+                        </ul>
+                    </div>
                 </div>
 
                 <!-- 右側：購物車與落單表單 (佔 4 欄) -->
@@ -212,8 +225,8 @@
                                     <input type="date" id="pickupDate" required class="w-full min-w-0 px-3 py-2 bg-brand-cream border border-brand-sand rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-gold">
                                 </div>
                                 <div class="min-w-0">
-                                    <label class="block text-xs font-medium text-brand-brown mb-1">取/收貨時間 <span class="text-red-500">*</span></label>
-                                    <input type="time" id="pickupTime" required class="w-full min-w-0 px-3 py-2 bg-brand-cream border border-brand-sand rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-gold">
+                                    <label class="block text-xs font-medium text-brand-brown mb-1">取/收貨時間（香港時間） <span class="text-red-500">*</span></label>
+                                    <select id="pickupTime" required class="w-full min-w-0 px-3 py-2 bg-brand-cream border border-brand-sand rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-gold"></select>
                                 </div>
                             </div>
 
@@ -496,6 +509,17 @@ function getOrCreateSheet(ss, name) {
   return sheet;
 }
 
+function sortSheetByPickup(sheet) {
+  const lastRow = sheet.getLastRow();
+  const lastCol = sheet.getLastColumn();
+  if (lastRow <= 2) return;
+  const range = sheet.getRange(2, 1, lastRow - 1, lastCol);
+  range.sort([
+    { column: 5, ascending: true },
+    { column: 6, ascending: true }
+  ]);
+}
+
 function doGet(e) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = getOrCreateSheet(ss, '總單');
@@ -553,9 +577,14 @@ function doPost(e) {
     data.itemsText, data.totalQty, data.subtotal, data.discountAmount,
     data.total, data.paymentMethod, data.paymentStatus, data.custNote
   ];
-  getOrCreateSheet(ss, '總單').appendRow(row);
+  const mainSheet = getOrCreateSheet(ss, '總單');
+  mainSheet.appendRow(row);
+  sortSheetByPickup(mainSheet);
+
   if (['九龍城自取', '上環自取', '九龍城送貨', '上環送貨'].includes(data.deliveryMethod)) {
-    getOrCreateSheet(ss, data.deliveryMethod).appendRow(row);
+    const branchSheet = getOrCreateSheet(ss, data.deliveryMethod);
+    branchSheet.appendRow(row);
+    sortSheetByPickup(branchSheet);
   }
   return ContentService.createTextOutput(JSON.stringify({ok: true})).setMimeType(ContentService.MimeType.JSON);
 }</pre>
@@ -606,7 +635,38 @@ function doPost(e) {
     </div>
 
     <script>
-        // ==================== 1. 系統設定與完整產品資料庫 ====================
+        // ==================== 1. 香港時間工具函數 (Asia/Hong_Kong / UTC+8) ====================
+        function getHKDateParts(date = new Date()) {
+            const parts = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Hong_Kong',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            }).formatToParts(date);
+            const map = {};
+            parts.forEach(p => { map[p.type] = p.value; });
+            return map;
+        }
+
+        function getHKTodayDate() {
+            const p = getHKDateParts();
+            return `${p.year}-${p.month}-${p.day}`;
+        }
+
+        function getHKCurrentMonth() {
+            const p = getHKDateParts();
+            return `${p.year}-${p.month}`;
+        }
+
+        function getHKDateTimeString(date = new Date()) {
+            return date.toLocaleString('zh-HK', { timeZone: 'Asia/Hong_Kong', hour12: false });
+        }
+
+        // ==================== 2. 系統設定與完整產品資料庫 ====================
         const SHOP_WHATSAPP_NUMBER = ''; // 如需指定公司接收號碼，可填入例如 '85291234567'
         const ADMIN_PASSWORD = '8888';   // 店務員後台密碼
         const FREE_SHIPPING_THRESHOLD = 2500;
@@ -739,8 +799,10 @@ function doPost(e) {
               details: '共 10 款口味各 4 件：\n🍓 覆盆子 x4\n🌹 玄米玫瑰 x4\n🍵 宇治抹茶 x4\n🥛 焦糖牛奶 x4\n🍫 朱古力果仁 x4\n🤎 焙茶紅苺 x4\n🍊 香橙百香果 x4\n✨ 杏仁榛子脆脆 x4\n🍒 雜莓檸檬 x4\n🍋 檸檬柑橘 x4' },
 
             // 甜品下午茶套裝
-            { id: 't1', category: '甜品下午茶套裝', name: '兩層甜品組合(共6件)', price: 151, unit: '套' },
-            { id: 't2', category: '甜品下午茶套裝', name: '三層甜品組合(共10件)', price: 244, unit: '套' },
+            { id: 't1', category: '甜品下午茶套裝', name: '兩層甜品組合(共6件)', price: 151, unit: '套',
+              details: '以下味道各 1 件：\n• 榛子朱古力杏仁脆撻\n• 小山園抹茶麻糬撻\n• 朱古力脆米酥撻\n• 開心果芝士蛋糕\n• 朱古力芝士蛋糕\n• 焦糖咖啡榛子芝士蛋糕' },
+            { id: 't2', category: '甜品下午茶套裝', name: '三層甜品組合(共10件)', price: 244, unit: '套',
+              details: '以下產品各 1 件：\n• 泰式手標奶茶撻\n• 榛子朱古力杏仁脆撻\n• 栗子凍撻\n• 開心果酥撻\n• 朱古力百香果酥撻\n• 焦糖果仁酥撻\n• 黑糖麻糬軟心芝士撻\n• 抹茶芝士蛋糕\n• 芝麻芝士蛋糕\n• 柚子檸檬芝士蛋糕' },
 
             // 曲奇餅/蛋卷/餅乾
             { id: 'g1', category: '曲奇餅/蛋卷/餅乾', name: '煙肉芝士餅', price: 39, unit: '盒' },
@@ -754,7 +816,7 @@ function doPost(e) {
             { id: 'wc2', category: '原個蛋糕', name: '雙層芝士蛋糕', price: 268, unit: '個' }
         ];
 
-        // ==================== 2. 全域狀態變數 ====================
+        // ==================== 3. 全域狀態變數 ====================
         let cart = {};
         let customPlatters = [];
         let customPlatterFlavors = {};
@@ -767,11 +829,10 @@ function doPost(e) {
         let logoTapCount = 0;
         let logoTapTimer = null;
 
-        // ==================== 3. 初始化 ====================
+        // ==================== 4. 初始化 ====================
         window.onload = function() {
-            const today = new Date().toISOString().slice(0, 10);
-            document.getElementById('pickupDate').value = today;
-            document.getElementById('pickupTime').value = '14:00';
+            document.getElementById('pickupDate').value = getHKTodayDate();
+            updatePickupTimeOptions();
             document.getElementById('filterMonth').value = '';
             document.getElementById('gsWebhookUrl').value = gsWebhookUrl;
 
@@ -800,7 +861,7 @@ function doPost(e) {
             logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 600);
         }
 
-        // 日期格式標準化工具（解決 2026/12/31 與 2026-12-31 不一致）
+        // 日期格式標準化工具（解決 2026/12/31 與英文 Date 字串不一致）
         function normalizeDate(val) {
             if (!val) return '';
             const str = String(val).trim();
@@ -808,10 +869,29 @@ function doPost(e) {
             if (match) {
                 return `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
             }
+            if (str.includes('GMT') || /^[A-Za-z]{3}\s/.test(str)) {
+                const d = new Date(str);
+                if (!isNaN(d.getTime())) {
+                    const p = getHKDateParts(d);
+                    return `${p.year}-${p.month}-${p.day}`;
+                }
+            }
             return str.slice(0, 10);
         }
 
-        // ==================== 4. 視圖切換與密碼鎖 ====================
+        // 時間格式標準化工具（徹底清除 Google Sheets 傳回的 Sat Dec 30 1899 ... GMT+0800 台北標準時間）
+        function normalizeTime(val) {
+            if (!val) return '';
+            const str = String(val).trim();
+            // 優先匹配 HH:mm（例如從 "Sat Dec 30 1899 05:01:00 GMT+0800 (台北標準時間)" 抽出 "05:01"）
+            const match = str.match(/(\d{1,2}):(\d{2})/);
+            if (match) {
+                return `${match[1].padStart(2, '0')}:${match[2]}`;
+            }
+            return str;
+        }
+
+        // ==================== 5. 視圖切換與密碼鎖 ====================
         function switchView(view) {
             if (view === 'admin' && !isAdminUnlocked) {
                 document.getElementById('adminPinInput').value = '';
@@ -870,7 +950,7 @@ function doPost(e) {
             }
         }
 
-        // ==================== 5. 自選 25 件芝士蛋糕杯多盤邏輯 ====================
+        // ==================== 6. 自選 25 件芝士蛋糕杯多盤邏輯 ====================
         function getCustomPlatterTotalCount() {
             return Object.values(customPlatterFlavors).reduce((sum, n) => sum + (Number(n) || 0), 0);
         }
@@ -982,7 +1062,7 @@ function doPost(e) {
             showToast(`已移除第 ${index + 1} 盤`);
         }
 
-        // ==================== 6. 分類與產品渲染 ====================
+        // ==================== 7. 分類與產品渲染 ====================
         function renderCategoryTabs() {
             const container = document.getElementById('categoryTabs');
             container.innerHTML = CATEGORIES.map(cat => `
@@ -1083,7 +1163,7 @@ function doPost(e) {
             }).join('');
         }
 
-        // ==================== 7. 購物車與金額計算 ====================
+        // ==================== 8. 購物車與金額計算 ====================
         function changeQty(productId, delta) {
             const newQty = (cart[productId] || 0) + delta;
             if (newQty <= 0) delete cart[productId];
@@ -1209,6 +1289,30 @@ function doPost(e) {
             const addrInput = document.getElementById('deliveryAddress');
             if (method.includes('送貨')) { star.classList.remove('hidden'); addrInput.classList.add('ring-1', 'ring-brand-gold'); }
             else { star.classList.add('hidden'); addrInput.classList.remove('ring-1', 'ring-brand-gold'); }
+            updatePickupTimeOptions();
+        }
+
+        function updatePickupTimeOptions() {
+            const methodEl = document.querySelector('input[name="deliveryMethod"]:checked');
+            const method = methodEl ? methodEl.value : '九龍城自取';
+            const select = document.getElementById('pickupTime');
+            if (!select) return;
+
+            const prevVal = select.value;
+            const startHour = method.includes('上環') ? 11 : 10;
+            const endHour = method.includes('上環') ? 19 : 20;
+
+            const options = [];
+            for (let h = startHour; h <= endHour; h++) {
+                const hh = String(h).padStart(2, '0');
+                options.push(`${hh}:00`);
+                if (h < endHour) options.push(`${hh}:30`);
+            }
+
+            select.innerHTML = options.map(t => `<option value="${t}">${t}</option>`).join('');
+            if (options.includes(prevVal)) select.value = prevVal;
+            else if (options.includes('14:00')) select.value = '14:00';
+            else select.value = options[0];
         }
 
         function handleReceiptUpload(event) {
@@ -1245,7 +1349,7 @@ function doPost(e) {
             document.getElementById('receiptUploadLabel').textContent = '點擊選擇圖片或拍照';
         }
 
-        // ==================== 8. 建立訂單、WhatsApp 落單與雲端同步 ====================
+        // ==================== 9. 建立訂單、WhatsApp 落單與雲端同步 ====================
         function buildOrderObject() {
             const { items, totalQty, subtotal, discountAmount, total } = calculateTotals();
             if (items.length === 0) { showToast('請先選擇最少一件產品', true); return null; }
@@ -1267,9 +1371,8 @@ function doPost(e) {
             }
 
             const now = new Date();
-            const id = 'QS' + now.getFullYear().toString().slice(-2) +
-                       String(now.getMonth() + 1).padStart(2, '0') +
-                       String(now.getDate()).padStart(2, '0') + '-' +
+            const hkParts = getHKDateParts(now);
+            const id = 'QS' + hkParts.year.slice(-2) + hkParts.month + hkParts.day + '-' +
                        String(Math.floor(100 + Math.random() * 900));
 
             const itemsText = items.map(i =>
@@ -1277,8 +1380,10 @@ function doPost(e) {
             ).join('\n');
 
             return {
-                id, createdAt: now.toLocaleString('zh-HK'), orderMonth: now.toISOString().slice(0, 7),
-                custName, custPhone, pickupDate: normalizeDate(pickupDate), pickupTime, deliveryMethod,
+                id,
+                createdAt: getHKDateTimeString(now),
+                orderMonth: `${hkParts.year}-${hkParts.month}`,
+                custName, custPhone, pickupDate: normalizeDate(pickupDate), pickupTime: normalizeTime(pickupTime), deliveryMethod,
                 deliveryAddress: deliveryAddress || '-', paymentMethod, paymentStatus,
                 custNote: custNote || '-', items, itemsText,
                 totalQty, subtotal, discountAmount, total,
@@ -1370,7 +1475,11 @@ function doPost(e) {
                 const res = await fetch(gsWebhookUrl);
                 const cloudOrders = await res.json();
                 if (Array.isArray(cloudOrders)) {
-                    orders = cloudOrders.map(o => ({ ...o, pickupDate: normalizeDate(o.pickupDate) }));
+                    orders = cloudOrders.map(o => ({
+                        ...o,
+                        pickupDate: normalizeDate(o.pickupDate),
+                        pickupTime: normalizeTime(o.pickupTime)
+                    }));
                     localStorage.setItem('qs_orders', JSON.stringify(orders));
                     updateUnpaidBadge();
                     renderOrdersTable();
@@ -1381,7 +1490,7 @@ function doPost(e) {
             }
         }
 
-        // ==================== 9. 後台列表篩選 ====================
+        // ==================== 10. 後台列表篩選 ====================
         function clearDateFilterAndRender() {
             document.getElementById('filterDate').value = '';
             renderOrdersTable();
@@ -1448,7 +1557,7 @@ function doPost(e) {
                         <div class="text-xs text-brand-brownLight">${o.custPhone}</div>
                     </td>
                     <td class="py-3 px-4">
-                        <div class="text-xs font-medium text-brand-brown">${normalizeDate(o.pickupDate)} ${o.pickupTime}</div>
+                        <div class="text-xs font-medium text-brand-brown">${normalizeDate(o.pickupDate)} ${normalizeTime(o.pickupTime)}</div>
                         <span class="inline-block mt-0.5 text-[10px] px-2 py-0.5 rounded bg-brand-sand text-brand-brown">${o.deliveryMethod}</span>
                     </td>
                     <td class="py-3 px-4">
@@ -1513,7 +1622,7 @@ function doPost(e) {
                     <div><span class="text-brand-brownLight">付款狀態：</span><strong>${o.paymentStatus}</strong></div>
                     <div><span class="text-brand-brownLight">客戶：</span><strong>${o.custName}</strong></div>
                     <div><span class="text-brand-brownLight">電話：</span><strong>${o.custPhone}</strong></div>
-                    <div><span class="text-brand-brownLight">取貨時間：</span><strong>${normalizeDate(o.pickupDate)} ${o.pickupTime}</strong></div>
+                    <div><span class="text-brand-brownLight">取貨時間：</span><strong>${normalizeDate(o.pickupDate)} ${normalizeTime(o.pickupTime)}</strong></div>
                     <div><span class="text-brand-brownLight">方式：</span><strong>${o.deliveryMethod}</strong></div>
                     <div class="col-span-2"><span class="text-brand-brownLight">送貨地址：</span><strong>${o.deliveryAddress}</strong></div>
                     <div class="col-span-2"><span class="text-brand-brownLight">客人備註：</span><strong>${o.custNote}</strong></div>
@@ -1609,7 +1718,7 @@ function doPost(e) {
             let msg = o.paymentStatus === '已收款'
                 ? `你好 ${o.custName}！多謝惠顧酥妃皇后 Queen Sophie 👑\n\n我們已收到你的款項，確認你的訂單如下：\n`
                 : `你好 ${o.custName}！我們已收到你的酥妃皇后 Queen Sophie 訂單 👑\n\n`;
-            msg += `━━━━━━━━━━━━━━\n單號：${o.id}\n📅 取貨日子：${normalizeDate(o.pickupDate)}\n⏰ 時間：${o.pickupTime}\n📍 方式：${o.deliveryMethod}\n`;
+            msg += `━━━━━━━━━━━━━━\n單號：${o.id}\n📅 取貨日子：${normalizeDate(o.pickupDate)}\n⏰ 時間：${normalizeTime(o.pickupTime)}\n📍 方式：${o.deliveryMethod}\n`;
             if (String(o.deliveryMethod).includes('送貨')) msg += `🏠 地址：${o.deliveryAddress}\n`;
             msg += `💰 總金額：$${(Number(o.total) || 0).toLocaleString()}（${o.paymentMethod} · ${o.paymentStatus}）\n━━━━━━━━━━━━━━\n`;
             msg += o.paymentStatus === '未付款'
@@ -1623,7 +1732,7 @@ function doPost(e) {
             if (orders.length === 0) { showToast('沒有可匯出的訂單', true); return; }
             const headers = ['單號','建立時間','客戶名稱','聯絡電話','取貨日期','時間','取貨方式','送貨地址','產品明細','總件數','小計','折扣','總金額','付款方式','付款狀態','備註'];
             const rows = orders.map(o => [
-                o.id, o.createdAt, o.custName, `="${o.custPhone}"`, normalizeDate(o.pickupDate), o.pickupTime,
+                o.id, o.createdAt, o.custName, `="${o.custPhone}"`, normalizeDate(o.pickupDate), normalizeTime(o.pickupTime),
                 o.deliveryMethod, (o.deliveryAddress || '').replace(/,/g, ' '), (o.itemsText || '').replace(/\n/g, ' ; '),
                 o.totalQty, o.subtotal, o.discountAmount, o.total, o.paymentMethod, o.paymentStatus,
                 (o.custNote || '').replace(/,/g, ' ')
@@ -1631,12 +1740,12 @@ function doPost(e) {
             const csvContent = '\uFEFF' + [headers, ...rows].map(e => e.map(v => `"${v}"`).join(',')).join('\n');
             const link = document.createElement('a');
             link.href = URL.createObjectURL(new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }));
-            link.download = `酥妃皇后_訂單月結_${new Date().toISOString().slice(0, 7)}.csv`;
+            link.download = `酥妃皇后_訂單月結_${getHKCurrentMonth()}.csv`;
             link.click();
             showToast('已匯出月結 CSV 檔案');
         }
 
-        // ==================== 10. 工具函數 ====================
+        // ==================== 11. 工具函數 ====================
         function openModal(id) { const el = document.getElementById(id); el.classList.remove('hidden'); el.classList.add('flex'); }
         function closeModal(id) { const el = document.getElementById(id); el.classList.add('hidden'); el.classList.remove('flex'); }
         function openScriptGuideModal() { openModal('scriptGuideModal'); }
