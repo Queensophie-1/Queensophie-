@@ -615,6 +615,20 @@ function doPost(e) {
     return ContentService.createTextOutput(JSON.stringify({ok: true})).setMimeType(ContentService.MimeType.JSON);
   }
 
+  if (data.action === 'deleteOrder') {
+    sheets.forEach(name => {
+      const sheet = ss.getSheetByName(name);
+      if (!sheet) return;
+      const rows = sheet.getDataRange().getValues();
+      for (let i = rows.length - 1; i >= 1; i--) {
+        if (String(rows[i][0]) === String(data.id)) {
+          sheet.deleteRow(i + 1);
+        }
+      }
+    });
+    return ContentService.createTextOutput(JSON.stringify({ok: true})).setMimeType(ContentService.MimeType.JSON);
+  }
+
   const row = [
     data.id, data.createdAt, data.custName, "'" + data.custPhone,
     data.pickupDate, data.pickupTime, data.deliveryMethod, data.deliveryAddress,
@@ -900,28 +914,26 @@ function doPost(e) {
             document.getElementById('gsWebhookUrl').value = gsWebhookUrl;
             updatePickupTimeOptions();
 
+            renderCategoryTabs();
+            renderProducts();
+            updateCartUI();
+            updateUnpaidBadge();
+
             const urlParams = new URLSearchParams(window.location.search);
             if (urlParams.get('admin') === '1') {
                 document.getElementById('topNavBar').classList.remove('hidden');
                 switchView('admin');
             }
-
-            renderCategoryTabs();
-            renderProducts();
-            updateCartUI();
-            updateUnpaidBadge();
         };
 
-        // ==================== 4. 隱藏後台解鎖 ====================
+        // ==================== 4. 視圖切換與隱藏後台入口 ====================
         function handleLogoSecretTap() {
             logoTapCount++;
             clearTimeout(logoTapTimer);
+            logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 600);
             if (logoTapCount >= 2) {
                 logoTapCount = 0;
-                document.getElementById('topNavBar').classList.remove('hidden');
                 switchView('admin');
-            } else {
-                logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 500);
             }
         }
 
@@ -1596,12 +1608,25 @@ function doPost(e) {
             } else showToast(`已更新狀態為「${order.paymentStatus}」`);
         }
 
-        function deleteOrder(orderId) {
+        async function deleteOrder(orderId) {
             orders = orders.filter(o => o.id !== orderId);
             localStorage.setItem('qs_orders', JSON.stringify(orders));
             updateUnpaidBadge();
             renderOrdersTable();
-            showToast('已刪除訂單紀錄');
+            if (gsWebhookUrl) {
+                try {
+                    await fetch(gsWebhookUrl, {
+                        method: 'POST', mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'deleteOrder', id: orderId })
+                    });
+                    showToast(`已刪除訂單 ${orderId} 並同步至 Google Sheets`);
+                } catch (err) {
+                    showToast(`已本地刪除訂單 ${orderId}，但雲端同步失敗`, true);
+                }
+            } else {
+                showToast('已刪除訂單紀錄');
+            }
         }
 
         function viewOrderDetail(orderId) {
